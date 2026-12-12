@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ flight.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{{ flight.operation.farm.get_absolute_url }}">{{ flight.operation.farm.name }}</a></li>
+  <li class="breadcrumb-item"><a href="{{ flight.operation.get_absolute_url }}">{{ flight.operation.name }}</a></li>
+  <li class="breadcrumb-item active">{{ flight.name }}</li>
+</ol></nav>
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ flight.name }}</h1>
+    <div class="text-secondary">
+      {{ flight.drone_model|default:"" }}
+      {% if flight.sensor_type %}· {{ flight.sensor_type }}{% endif %}
+      {% if flight.flight_altitude %}· {{ flight.flight_altitude }} m{% endif %}
+    </div>
+  </div>
+  <div>
+    <a href="{% url 'flights:upload' flight.pk %}" class="btn btn-sm btn-success">Upload images</a>
+    <a href="{% url 'flights:delete' flight.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+  </div>
+</div>
+
+<h2 class="h5">Images ({{ images|length }})</h2>
+{% if images %}
+<table class="table bg-body">
+  <thead><tr><th>Filename</th><th>Size</th><th>Lat</th><th>Lon</th><th>Captured</th></tr></thead>
+  <tbody>
+  {% for img in images %}
+    <tr>
+      <td>{{ img.original_filename }}</td>
+      <td>{{ img.file_size|filesizeformat }}</td>
+      <td>{{ img.latitude|default:"—" }}</td>
+      <td>{{ img.longitude|default:"—" }}</td>
+      <td>{{ img.capture_timestamp|default:"—" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="card"><div class="card-body empty-state">No images uploaded yet.</div></div>
+{% endif %}
+{% endblock %}

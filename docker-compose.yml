@@ -1,0 +1,79 @@
+# Drone Agriculture Processing Platform — local development stack.
+#
+# Services:
+#   db       PostgreSQL + PostGIS
+#   nodeodm  OpenDroneMap processing node (NOT publicly exposed)
+#   web      Django application
+#   worker   Lightweight processing worker (management command)
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-drone_agri}
+      POSTGRES_USER: ${POSTGRES_USER:-drone}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-drone}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-drone} -d ${POSTGRES_DB:-drone_agri}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nodeodm:
+    image: opendronemap/nodeodm:latest
+    # Bind to localhost only — the processing API must not be publicly exposed.
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - nodeodm_data:/var/www/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/info || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      NODEODM_HOST: nodeodm
+    volumes:
+      - .:/app
+      - media:/app/media
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      nodeodm:
+        condition: service_started
+
+  worker:
+    build: .
+    command: python manage.py run_processing_worker
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      NODEODM_HOST: nodeodm
+    volumes:
+      - .:/app
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      nodeodm:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  nodeodm_data:
+  media:

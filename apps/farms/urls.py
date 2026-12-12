@@ -1,0 +1,13 @@
+from django.urls import path
+
+from . import views
+
+app_name = "farms"
+
+urlpatterns = [
+    path("", views.farm_list, name="list"),
+    path("create/", views.farm_create, name="create"),
+    path("<uuid:pk>/", views.farm_detail, name="detail"),
+    path("<uuid:pk>/edit/", views.farm_edit, name="edit"),
+    path("<uuid:pk>/delete/", views.farm_delete, name="delete"),
+]

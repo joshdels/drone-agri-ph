@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ job.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{{ job.operation.farm.get_absolute_url }}">{{ job.operation.farm.name }}</a></li>
+  <li class="breadcrumb-item"><a href="{{ job.operation.get_absolute_url }}">{{ job.operation.name }}</a></li>
+  <li class="breadcrumb-item active">{{ job.name }}</li>
+</ol></nav>
+
+<h1 class="h3 mb-3">{{ job.name }}</h1>
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h6 text-secondary">Status</h2>
+  {% include "processing/_status.html" %}
+
+  <div class="mt-3">
+    {% if not job.is_terminal %}
+    <form method="post" action="{% url 'processing:cancel' job.pk %}" class="d-inline">
+      {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Cancel</button>
+    </form>
+    {% endif %}
+    {% if job.status == 'failed' or job.status == 'cancelled' %}
+    <form method="post" action="{% url 'processing:retry' job.pk %}" class="d-inline">
+      {% csrf_token %}<button class="btn btn-sm btn-outline-primary">Retry</button>
+    </form>
+    {% endif %}
+  </div>
+</div></div>
+
+<div class="row mb-4">
+  <div class="col-md-6">
+    <ul class="list-group">
+      <li class="list-group-item d-flex justify-content-between"><span>Flights</span><span>{{ job.flights.count }}</span></li>
+      <li class="list-group-item d-flex justify-content-between"><span>NodeODM task</span><span>{{ job.nodeodm_uuid|default:"—" }}</span></li>
+      <li class="list-group-item d-flex justify-content-between"><span>Started</span><span>{{ job.started_at|default:"—" }}</span></li>
+      <li class="list-group-item d-flex justify-content-between"><span>Completed</span><span>{{ job.completed_at|default:"—" }}</span></li>
+    </ul>
+  </div>
+</div>
+
+<h2 class="h5">Products</h2>
+{% if products %}
+<div class="row g-3">
+  {% for product in products %}
+  <div class="col-md-4">
+    <div class="card h-100">
+      {% if product.preview_file %}
+        <img src="{{ product.preview_file.url }}" class="card-img-top preview-img" alt="preview">
+      {% endif %}
+      <div class="card-body">
+        <h3 class="h6">{{ product.get_product_type_display }}</h3>
+        <p class="small text-secondary mb-2">{{ product.file_size|filesizeformat }}</p>
+        <a href="{{ product.get_absolute_url }}" class="btn btn-sm btn-outline-secondary">Details</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="card-body empty-state">
+  No products yet{% if not job.is_terminal %} — they appear here when processing completes{% endif %}.
+</div></div>
+{% endif %}
+
+{% if job.logs %}
+<details class="mt-4">
+  <summary class="h6">Processing logs</summary>
+  <pre class="bg-dark text-light p-3 rounded small" style="max-height:300px;overflow:auto">{{ job.logs }}</pre>
+</details>
+{% endif %}
+{% endblock %}

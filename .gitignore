@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+
+# Django
+*.log
+db.sqlite3
+local_settings.py
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Media & processing artifacts (raw drone data must never be committed)
+media/
+!media/.gitkeep
+
+# Static collected
+staticfiles/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp

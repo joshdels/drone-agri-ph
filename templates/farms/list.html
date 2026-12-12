@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Farms{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Farms</h1>
+  <a href="{% url 'farms:create' %}" class="btn btn-success">+ New farm</a>
+</div>
+
+{% if farms %}
+<div class="table-responsive">
+  <table class="table table-hover bg-body">
+    <thead>
+      <tr><th>Name</th><th>Crop</th><th>Location</th><th>Area (ha)</th><th>Operations</th></tr>
+    </thead>
+    <tbody>
+      {% for farm in farms %}
+      <tr>
+        <td><a href="{{ farm.get_absolute_url }}">{{ farm.name }}</a></td>
+        <td>{{ farm.crop_type|default:"—" }}</td>
+        <td>{{ farm.location|default:"—" }}</td>
+        <td>{{ farm.area_hectares|default:"—" }}</td>
+        <td>{{ farm.operations.count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card"><div class="card-body empty-state">
+  No farms yet. Create your first farm to get started.
+</div></div>
+{% endif %}
+{% endblock %}

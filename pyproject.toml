@@ -1,0 +1,43 @@
+[project]
+name = "drone-agri-ph"
+version = "0.1.0"
+description = "Agricultural drone imagery processing platform (NodeODM + GeoDjango MVP)"
+readme = "README.md"
+requires-python = ">=3.12"
+
+# NOTE on GDAL: we deliberately do NOT depend on the `GDAL` Python package.
+# GeoDjango loads the system libgdal/libgeos/libproj via ctypes (installed in
+# the Dockerfile / documented in docs/installation.md), and rasterio + fiona
+# ship their own GDAL inside their manylinux wheels. Adding the `GDAL` pip
+# package only reintroduces the fragile "binding must match system libgdal"
+# problem, so it is omitted on purpose.
+dependencies = [
+    "Django==5.1.4",
+    "psycopg[binary]==3.2.3",
+    "rasterio==1.4.3",
+    "numpy==2.1.3",
+    "Pillow==11.0.0",
+    "fiona==1.10.1",
+    "shapely==2.0.6",
+    "pyproj==3.7.0",
+    "pyodm==1.5.11",
+    "exifread==3.0.0",
+    "python-dotenv==1.0.1",
+    "dj-database-url==2.3.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==8.3.4",
+    "pytest-django==4.9.0",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.development"
+python_files = ["test_*.py", "tests.py"]
+testpaths = ["tests", "apps"]
+
+[tool.uv]
+# GDAL often needs build isolation disabled so it finds system gdal-config.
+# If `uv sync` fails on GDAL, export GDAL_CONFIG and retry; see docs/installation.md.
+package = false

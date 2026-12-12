@@ -1,0 +1,180 @@
+"""
+Base Django settings shared across environments.
+
+Environment-specific overrides live in development.py (and later production.py).
+Secrets and connection details come from environment variables; nothing
+sensitive is hard-coded here.
+"""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# config/settings/base.py -> project root is three parents up.
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+# Load .env if present (no-op in production where env is injected directly).
+load_dotenv(BASE_DIR / ".env")
+
+
+def env(key, default=None):
+    return os.environ.get(key, default)
+
+
+def env_bool(key, default=False):
+    val = os.environ.get(key)
+    if val is None:
+        return default
+    return val.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def env_int(key, default):
+    try:
+        return int(os.environ.get(key, default))
+    except (TypeError, ValueError):
+        return default
+
+
+SECRET_KEY = env("DJANGO_SECRET_KEY", "insecure-dev-key-change-me")
+DEBUG = env_bool("DJANGO_DEBUG", False)
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    if h.strip()
+]
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    # GeoDjango
+    "django.contrib.gis",
+    # Local apps
+    "apps.core",
+    "apps.accounts",
+    "apps.farms",
+    "apps.operations",
+    "apps.flights",
+    "apps.processing",
+    "apps.products",
+    "apps.analysis",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.contrib.gis.db.backends.postgis",
+        "NAME": env("POSTGRES_DB", "drone_agri"),
+        "USER": env("POSTGRES_USER", "drone"),
+        "PASSWORD": env("POSTGRES_PASSWORD", "drone"),
+        "HOST": env("POSTGRES_HOST", "localhost"),
+        "PORT": env("POSTGRES_PORT", "5432"),
+    }
+}
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "Asia/Manila"
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# ---- Auth routing ----
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "farms:list"
+LOGOUT_REDIRECT_URL = "accounts:login"
+
+# ---- Uploads ----
+MAX_UPLOAD_SIZE_MB = env_int("MAX_UPLOAD_SIZE_MB", 200)
+MAX_UPLOAD_SIZE = MAX_UPLOAD_SIZE_MB * 1024 * 1024
+# Stream large uploads to disk rather than buffering in memory.
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+DATA_UPLOAD_MAX_NUMBER_FILES = 2000
+
+ALLOWED_IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".tif", ".tiff", ".png"]
+
+# ---- Geospatial ----
+# CRS everything vector is normalized to for storage.
+DEFAULT_SRID = 4326
+
+# ---- NodeODM ----
+NODEODM = {
+    "HOST": env("NODEODM_HOST", "localhost"),
+    "PORT": env_int("NODEODM_PORT", 3000),
+    "TOKEN": env("NODEODM_TOKEN", ""),
+}
+
+# ---- Worker ----
+WORKER_POLL_INTERVAL = env_int("WORKER_POLL_INTERVAL", 10)
+
+# ---- Logging ----
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{asctime} [{levelname}] {name}: {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    "root": {"handlers": ["console"], "level": "INFO"},
+    "loggers": {
+        "django.db.backends": {"level": "WARNING"},
+        "apps": {"level": "INFO", "propagate": True},
+        "services": {"level": "INFO", "propagate": True},
+    },
+}

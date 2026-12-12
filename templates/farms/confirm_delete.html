@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Delete farm{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <h1 class="h4">Delete farm</h1>
+  <p>Delete <strong>{{ farm.name }}</strong> and all its operations, flights,
+     images, processing jobs and products? This cannot be undone.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-danger">Delete</button>
+    <a href="{{ farm.get_absolute_url }}" class="btn btn-link">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}

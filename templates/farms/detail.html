@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ farm.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'farms:list' %}">Farms</a></li>
+  <li class="breadcrumb-item active">{{ farm.name }}</li>
+</ol></nav>
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ farm.name }}</h1>
+    <div class="text-secondary">{{ farm.location }}</div>
+  </div>
+  <div>
+    <a href="{% url 'farms:edit' farm.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+    <a href="{% url 'farms:delete' farm.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-6">
+    <ul class="list-group">
+      <li class="list-group-item d-flex justify-content-between"><span>Owner</span><span>{{ farm.owner_name|default:"—" }}</span></li>
+      <li class="list-group-item d-flex justify-content-between"><span>Crop type</span><span>{{ farm.crop_type|default:"—" }}</span></li>
+      <li class="list-group-item d-flex justify-content-between"><span>Area (ha)</span><span>{{ farm.area_hectares|default:"—" }}</span></li>
+      <li class="list-group-item d-flex justify-content-between"><span>Boundary</span><span>{% if farm.boundary %}✓ set{% else %}none{% endif %}</span></li>
+    </ul>
+    {% if farm.description %}<p class="mt-3">{{ farm.description }}</p>{% endif %}
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2 class="h5 mb-0">Operations</h2>
+  <a href="{% url 'operations:create' farm.pk %}" class="btn btn-sm btn-success">+ New operation</a>
+</div>
+
+{% if operations %}
+<table class="table bg-body">
+  <thead><tr><th>Name</th><th>Type</th><th>Date</th><th>Flights</th></tr></thead>
+  <tbody>
+    {% for op in operations %}
+    <tr>
+      <td><a href="{{ op.get_absolute_url }}">{{ op.name }}</a></td>
+      <td>{{ op.get_operation_type_display }}</td>
+      <td>{{ op.operation_date|default:"—" }}</td>
+      <td>{{ op.flights.count }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="card"><div class="card-body empty-state">No operations yet.</div></div>
+{% endif %}
+{% endblock %}

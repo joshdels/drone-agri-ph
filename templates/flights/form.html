@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Flight{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{{ operation.farm.get_absolute_url }}">{{ operation.farm.name }}</a></li>
+  <li class="breadcrumb-item"><a href="{{ operation.get_absolute_url }}">{{ operation.name }}</a></li>
+  <li class="breadcrumb-item active">{% if mode == 'edit' %}Edit flight{% else %}New flight{% endif %}</li>
+</ol></nav>
+
+<div class="card"><div class="card-body">
+  <h1 class="h4 mb-3">{% if mode == 'edit' %}Edit flight{% else %}New flight{% endif %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% include "components/form_fields.html" %}
+    <button class="btn btn-success">Save</button>
+    <a href="{{ operation.get_absolute_url }}" class="btn btn-link">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}

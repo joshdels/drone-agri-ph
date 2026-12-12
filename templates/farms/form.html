@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit farm{% else %}New farm{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'farms:list' %}">Farms</a></li>
+  <li class="breadcrumb-item active">{% if mode == 'edit' %}Edit{% else %}New{% endif %}</li>
+</ol></nav>
+
+<div class="card"><div class="card-body">
+  <h1 class="h4 mb-3">{% if mode == 'edit' %}Edit farm{% else %}New farm{% endif %}</h1>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% include "components/form_fields.html" %}
+    <button class="btn btn-success">Save</button>
+    <a href="{% url 'farms:list' %}" class="btn btn-link">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}

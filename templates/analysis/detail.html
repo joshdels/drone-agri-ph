@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ analysis.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{{ analysis.product.get_absolute_url }}">{{ analysis.product.name }}</a></li>
+  <li class="breadcrumb-item active">{{ analysis.name }}</li>
+</ol></nav>
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <h1 class="h3 mb-0">{{ analysis.name }}</h1>
+  <form method="post" action="{% url 'analysis:run' analysis.pk %}">
+    {% csrf_token %}<button class="btn btn-sm btn-outline-primary">Re-run</button>
+  </form>
+</div>
+
+<p>
+  <span class="badge text-bg-secondary">{{ analysis.get_analysis_type_display }}</span>
+  <span class="badge
+    {% if analysis.status == 'completed' %}text-bg-success
+    {% elif analysis.status == 'failed' %}text-bg-danger
+    {% else %}text-bg-info{% endif %}">{{ analysis.get_status_display }}</span>
+</p>
+
+{% if analysis.error_message %}
+  <div class="alert alert-danger">{{ analysis.error_message }}</div>
+{% endif %}
+
+{% if analysis.statistics %}
+<h2 class="h5">Results</h2>
+<table class="table bg-body w-auto">
+  <tbody>
+  {% for key, value in analysis.statistics.items %}
+    <tr><th class="pe-4">{{ key }}</th><td>{{ value }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="card"><div class="card-body empty-state">No results yet.</div></div>
+{% endif %}
+
+{% if analysis.result_file %}
+  <a href="{{ analysis.result_file.url }}" class="btn btn-sm btn-outline-secondary">Download result file</a>
+{% endif %}
+{% endblock %}
