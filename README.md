@@ -42,6 +42,16 @@ uv run python manage.py runserver
 uv run python manage.py run_processing_worker
 ```
 
+The same local commands are available through the Makefile:
+
+```bash
+make setup       # install locked dependencies and run migrations
+make run         # start Django
+make worker      # start the processing worker in another terminal
+make test        # run tests
+make help        # list all targets
+```
+
 ## Using it
 
 1. Create a **Farm** (boundary optional: GeoJSON/KML/zipped shapefile).

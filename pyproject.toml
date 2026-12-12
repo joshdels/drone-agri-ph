@@ -3,7 +3,7 @@ name = "drone-agri-ph"
 version = "0.1.0"
 description = "Agricultural drone imagery processing platform (NodeODM + GeoDjango MVP)"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"
 
 # NOTE on GDAL: we deliberately do NOT depend on the `GDAL` Python package.
 # GeoDjango loads the system libgdal/libgeos/libproj via ctypes (installed in
