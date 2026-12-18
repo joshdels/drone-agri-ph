@@ -1,22 +1,36 @@
-{% extends "base.html" %}
-{% block title %}Upload images{% endblock %}
-{% block content %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb">
-  <li class="breadcrumb-item"><a href="{{ flight.get_absolute_url }}">{{ flight.name }}</a></li>
-  <li class="breadcrumb-item active">Upload</li>
-</ol></nav>
+{% extends "app_shell.html" %}
 
-<div class="card"><div class="card-body">
-  <h1 class="h4 mb-3">Upload images to {{ flight.name }}</h1>
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    <div class="mb-3">
-      <label class="form-label">Select images (JPEG/TIFF/PNG)</label>
-      <input type="file" name="images" multiple accept=".jpg,.jpeg,.tif,.tiff,.png" required>
-      <div class="form-text">You can select many overlapping photos at once.</div>
-    </div>
-    <button class="btn btn-success">Upload</button>
-    <a href="{{ flight.get_absolute_url }}" class="btn btn-link">Cancel</a>
-  </form>
-</div></div>
+{% block title %}Upload images — {{ flight.name }} — Verdant{% endblock %}
+
+{% block content %}
+<ol class="breadcrumb">
+  <li><a href="{% url 'flights:list' %}">Flights</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li><a href="{{ flight.get_absolute_url }}">{{ flight.name }}</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">Upload images</li>
+</ol>
+
+<div class="mx-auto max-w-2xl">
+  <div class="card p-6">
+    <h1 class="text-xl font-bold tracking-[-0.02em] text-slate-900">Upload flight images</h1>
+    <p class="mt-1 text-sm text-slate-500">
+      Originals are stored unmodified. Select one or more photographs.
+    </p>
+
+    <form method="post" enctype="multipart/form-data" class="mt-6">
+      {% csrf_token %}
+      <div class="form-field">
+        <label for="images">Images</label>
+        <input id="images" type="file" name="images" multiple
+               accept="image/*,.tif,.tiff">
+        <p class="help">You can select multiple files at once.</p>
+      </div>
+      <div class="mt-6 flex items-center gap-3">
+        <button type="submit" class="btn btn-brand"><i data-lucide="upload"></i> Upload</button>
+        <a href="{{ flight.get_absolute_url }}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}

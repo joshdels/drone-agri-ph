@@ -1,29 +1,29 @@
 # Future expansion
 
-These are **not** implemented in the MVP. Current architecture is kept
-compatible with them so they can be added without a rewrite.
+These capabilities are deliberately deferred. Promote one into a delivery
+phase only when a named customer workflow and an operational owner exist.
 
-| Expansion | Technology | Compatibility notes |
+| Capability | Likely approach | Trigger |
 |---|---|---|
-| Distributed task queues | Celery + Redis | Processing logic lives in `orchestration.py`, independent of the worker; wrap those functions as Celery tasks. |
-| Object storage | MinIO / Amazon S3 | All media access goes through `FileField` + UUID paths in `apps/core/storage.py`; swap `DEFAULT_FILE_STORAGE`. |
-| WebGIS | MapLibre GL JS | Boundaries are stored as geometry; add a map template later. |
-| Raster tile serving | TiTiler + COG | Store products as Cloud-Optimized GeoTIFFs; serve tiles from a sidecar. |
-| Distributed photogrammetry | ClusterODM | `NodeODMClient` host/port is configurable; point it at ClusterODM. |
-| GPU processing | Dedicated workers | No change to the app; a processing-node concern. |
-| Tree detection & counting | PyTorch / CV | Add an analysis type + handler in `apps/analysis/services.py`. |
-| Canopy analysis | Image segmentation | New analysis handler. |
-| Vegetation monitoring | Multispectral + NDVI/NDRE | New product/analysis types; raster helpers already exist. |
-| Water stress | Thermal + multispectral | New analysis handlers. |
-| Historical monitoring | Time-series spatial analysis | Operations/jobs are already time-stamped. |
-| Automated reports | PDF generation | Read product/analysis data, render a PDF. |
-| External integrations | Django REST Framework | Add an `api/` layer over existing services. |
-| Multi-tenancy | Organization-based access | `apps/core/access.py` is the single choke point to extend. |
-| Large file uploads | Resumable / multipart | Replace the simple multi-file form; storage paths unchanged. |
+| Resumable large uploads | Multipart upload to S3-compatible storage | Rural/large uploads fail often |
+| Portfolio analytics | Precomputed organization/farm summaries | Managers actively compare many farms |
+| Farm-specific access | Membership-to-farm grants | Organization-wide roles expose too much |
+| Offline field work | Local cache plus conflict-aware sync | Field teams cannot reliably connect |
+| External API | DRF over domain services | A named integration requires it |
+| Provider imports | Provider-specific adapters into the same catalog | Repeated manual import volume justifies maintenance |
+| Custom crop models | Versioned analysis plugins with benchmark data | Agronomy partner and ground-truth dataset exist |
+| ML detection | Separately deployed inference worker | Validated model improves a measured workflow |
+| Billing and quotas | Usage ledger plus payment provider | Commercial packaging is proven |
+| Localization | Django i18n for chosen local languages | Pilot users request and validate translations |
+| Raw-image processing | Separate service or partner integration | Customers prove this is core and fund operations |
 
-## Analysis extension point
+## Boundaries that should remain stable
 
-`apps/analysis/services.py` uses a `_HANDLERS` registry keyed by analysis
-type. Add a new `Analysis.Type`, write a handler `(analysis) -> stats dict`,
-and register it. The shared `apps/core/geospatial` primitives are available for
-raster/vector work. This is where NDVI, tree detection, etc. will plug in.
+- The catalog accepts products regardless of producer.
+- Original assets are immutable and every derivative retains lineage.
+- Organization authorization applies to files, tiles, jobs, and exports.
+- Analysis methods declare compatible inputs, version, units, and limitations.
+- Views, tasks, and integrations call the same domain services.
+
+See [product-roadmap.md](product-roadmap.md) for the committed sequence and
+growth gates.

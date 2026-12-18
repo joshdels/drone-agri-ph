@@ -145,16 +145,6 @@ ALLOWED_IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".tif", ".tiff", ".png"]
 # CRS everything vector is normalized to for storage.
 DEFAULT_SRID = 4326
 
-# ---- NodeODM ----
-NODEODM = {
-    "HOST": env("NODEODM_HOST", "localhost"),
-    "PORT": env_int("NODEODM_PORT", 3000),
-    "TOKEN": env("NODEODM_TOKEN", ""),
-}
-
-# ---- Worker ----
-WORKER_POLL_INTERVAL = env_int("WORKER_POLL_INTERVAL", 10)
-
 # ---- Logging ----
 LOGGING = {
     "version": 1,

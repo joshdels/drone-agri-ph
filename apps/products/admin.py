@@ -5,7 +5,7 @@ from .models import Product
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "product_type", "processing_job", "crs",
+    list_display = ("name", "product_type", "operation", "crs",
                     "file_size")
     list_filter = ("product_type",)
     search_fields = ("name",)

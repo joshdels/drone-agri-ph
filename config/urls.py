@@ -11,7 +11,6 @@ urlpatterns = [
     path("farms/", include("apps.farms.urls")),
     path("operations/", include("apps.operations.urls")),
     path("flights/", include("apps.flights.urls")),
-    path("processing/", include("apps.processing.urls")),
     path("products/", include("apps.products.urls")),
     path("analysis/", include("apps.analysis.urls")),
     path("", RedirectView.as_view(pattern_name="farms:list", permanent=False)),

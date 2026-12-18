@@ -7,8 +7,8 @@ Layout (relative to MEDIA_ROOT):
         boundary/
         operations/{operation_uuid}/
             flights/{flight_uuid}/raw/
-            processing/{job_uuid}/
-                products/ previews/ analysis/ logs/
+            products/{product_uuid}/
+                original/ preview/ analysis/
 
 All paths are built from UUIDs (never user-supplied names), which avoids
 collisions and path-traversal via crafted filenames.
@@ -26,30 +26,28 @@ def farm_boundary_path(instance, filename):
 
 
 def flight_image_path(instance, filename):
-    flight = instance.flight
-    operation = flight.operation
+    # Flights are top-level (they can span several farms), so raw images are
+    # keyed by the flight UUID, never a user-supplied or farm-derived path.
+    return f"flights/{instance.flight.pk}/raw/{_safe_name(filename)}"
+
+
+def product_dir(product):
+    """Directory (relative to MEDIA_ROOT) for a catalog product's assets."""
+    operation = product.operation
     farm = operation.farm
     return (
         f"farms/{farm.pk}/operations/{operation.pk}/"
-        f"flights/{flight.pk}/raw/{_safe_name(filename)}"
+        f"products/{product.pk}"
     )
 
 
-def job_dir(job):
-    """Directory (relative to MEDIA_ROOT) for a processing job's outputs."""
-    operation = job.operation
-    farm = operation.farm
-    return f"farms/{farm.pk}/operations/{operation.pk}/processing/{job.pk}"
-
-
 def product_path(instance, filename):
-    return f"{job_dir(instance.processing_job)}/products/{_safe_name(filename)}"
+    return f"{product_dir(instance)}/original/{_safe_name(filename)}"
 
 
 def preview_path(instance, filename):
-    return f"{job_dir(instance.processing_job)}/previews/{_safe_name(filename)}"
+    return f"{product_dir(instance)}/preview/{_safe_name(filename)}"
 
 
 def analysis_result_path(instance, filename):
-    job = instance.product.processing_job
-    return f"{job_dir(job)}/analysis/{_safe_name(filename)}"
+    return f"{product_dir(instance.product)}/analysis/{_safe_name(filename)}"

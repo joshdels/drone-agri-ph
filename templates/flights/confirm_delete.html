@@ -1,13 +1,29 @@
-{% extends "base.html" %}
-{% block title %}Delete flight{% endblock %}
+{% extends "app_shell.html" %}
+
+{% block title %}Delete {{ flight.name }} — Verdant{% endblock %}
+
 {% block content %}
-<div class="card"><div class="card-body">
-  <h1 class="h4">Delete flight</h1>
-  <p>Delete <strong>{{ flight.name }}</strong> and its uploaded images?</p>
-  <form method="post">
-    {% csrf_token %}
-    <button class="btn btn-danger">Delete</button>
-    <a href="{{ flight.get_absolute_url }}" class="btn btn-link">Cancel</a>
-  </form>
-</div></div>
+<div class="mx-auto max-w-lg">
+  <div class="card p-6">
+    <div class="flex items-start gap-3">
+      <span class="grid size-10 shrink-0 place-items-center rounded-full bg-red-50 text-red-600">
+        <i data-lucide="trash-2"></i>
+      </span>
+      <div>
+        <h1 class="text-lg font-bold text-slate-900">Delete this flight?</h1>
+        <p class="mt-1 text-sm text-slate-600">
+          <strong>{{ flight.name }}</strong> and its uploaded images will be
+          permanently removed. This cannot be undone.
+        </p>
+      </div>
+    </div>
+    <form method="post" class="mt-6 flex items-center gap-3">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-brand" style="background:#dc2626;">
+        <i data-lucide="trash-2"></i> Delete flight
+      </button>
+      <a href="{{ flight.get_absolute_url }}" class="btn btn-ghost">Cancel</a>
+    </form>
+  </div>
+</div>
 {% endblock %}

@@ -1,44 +1,67 @@
-# Database
+# Target data model
 
-PostgreSQL + PostGIS. All models use UUID primary keys and (where relevant)
-`created_at` / `updated_at` timestamps from `apps.core.models`.
+> Planning schema, not the current migrated schema.
 
-## Entities & relationships
+```text
+User ──< Membership >── Organization ──< Farm ──< Survey
+                                                  └──< Product ──< ProductAsset
+                                                        ├──< AnalysisRun ──< AnalysisLayer
+                                                        └──< Observation ──< FieldUpdate
 
-```
-User (django.contrib.auth)
-  └─ Farm (owner FK)                        boundary: MultiPolygon (SRID 4326)
-       └─ Operation (farm FK)
-            ├─ Flight (operation FK)
-            │    └─ FlightImage (flight FK)  image FileField, EXIF/GPS fields
-            └─ ProcessingJob (operation FK)
-                 ├─ flights  (M2M → Flight, must share the operation)
-                 └─ Product (processing_job FK)
-                      └─ Analysis (product FK)
+Flight >──────── covers (many-to-many) ────────< Farm
+   └──< FlightImage
 ```
 
-Deletes cascade down the hierarchy (deleting a Farm removes its operations,
-flights, images, jobs, products and analyses).
+A flight is **top-level**: a single drone flight can cover several farms, so it
+is linked to farms by a many-to-many (not nested under one survey/farm) and
+carries its own optional coverage footprint.
 
-## Key fields
+**Implemented now (interim, pre-tenancy):** no `Organization`/`Membership`
+yet. `Farm.owner` is the creating admin and `Farm.managers` is a read-only
+assignment M2M; `Survey` is the `Operation` model; `Flight` already covers
+farms by M2M. See `apps/core/access.py` for visibility rules.
 
-| Model | Notable fields |
+## Core records
+
+| Record | Purpose and notable data |
 |---|---|
-| Farm | `boundary` (MultiPolygon, 4326), `area_hectares` (computed) |
-| Operation | `operation_type` (choices), `operation_date` |
-| Flight | `flight_date`, `drone_model`, `flight_altitude`, `sensor_type` |
-| FlightImage | `image`, `file_size`, `metadata` (JSON), `latitude/longitude/altitude`, `capture_timestamp` |
-| ProcessingJob | `nodeodm_uuid`, `parameters` (JSON), `status`, `progress`, `logs`, `claimed_at` |
-| Product | `product_type`, `output_file`, `preview_file`, `crs`, `spatial_metadata` (JSON) |
-| Analysis | `analysis_type`, `parameters`/`statistics` (JSON), `status`, `result_file` |
+| Organization | Customer/tenant, name, status, settings |
+| Membership | User, organization, role, status, invited/accepted timestamps |
+| Farm | Organization, name/code, crop notes, barangay/city/province, optional boundary and area; interim `owner` + read-only `managers` M2M |
+| Survey | Farm, capture/import date, source/provider, season/crop context, status (the `Operation` model today) |
+| Flight | Top-level capture event covering one or more farms (M2M to Farm): owner, drone, sensor, altitude, flight date, optional coverage footprint/area; no raw imagery required |
+| FlightImage | Flight, original filename, stored image (immutable), size, EXIF/GPS metadata |
+| Product | Survey, category, title, lifecycle/review status, footprint, capture time, source and lineage |
+| ProductAsset | Product, role, storage key, media type, size, checksum, CRS, bands, resolution, metadata, version |
+| AnalysisRun | Organization, method/version, inputs, parameters, status, reviewer, timings, error |
+| AnalysisLayer | Run, output product/asset, legend, units, statistics |
+| Observation | Farm/survey/product, geometry, tag, severity/confidence, author, review status, assignment |
+| FieldUpdate | Observation, status, note/photo, author and timestamp |
+| AuditEvent | Actor, organization, action, target reference, timestamp, safe metadata |
 
-## Status enums
+## Important constraints
 
-- **ProcessingJob.status**: pending → uploading → queued → processing →
-  downloading → completed; or failed / cancelled.
-- **Analysis.status**: pending → running → completed / failed.
+- One membership per `(organization, user)`; disabled memberships grant no
+  access.
+- Tenant-owned relations must resolve to the same organization.
+- Product assets are unique by `(product, role, version)` and store a checksum.
+- A derived product records its source product/assets and method version.
+- Published products need a valid primary asset and required metadata.
+- Geometries use SRID 4326 for catalog/search; raster native CRS remains in
+  asset metadata. Area calculations use an appropriate projected/equal-area
+  CRS and are stored in square metres.
+- Enumerations use stable machine codes; labels may later be localized.
 
-## Projections
+## Lifecycle rather than deletion
 
-Vectors are normalized to EPSG:4326 for storage. Areas are computed in an
-equal-area projection (EPSG:6933) for reliable square-metre/hectare values.
+Use active/archived states for farms and products. Quarantine invalid uploads.
+Analysis records and audit history are append-oriented. A separate, authorized
+retention workflow performs permanent file and record deletion and records the
+outcome.
+
+## Migration from the prototype
+
+Do not rewrite applied migrations. Add organization/membership and new catalog
+structures, backfill or deliberately discard prototype data, switch reads and
+writes, then remove legacy processing tables in later migrations. Document the
+chosen policy before destructive schema changes.

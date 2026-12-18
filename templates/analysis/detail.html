@@ -1,44 +1,50 @@
-{% extends "base.html" %}
-{% block title %}{{ analysis.name }}{% endblock %}
-{% block content %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb">
-  <li class="breadcrumb-item"><a href="{{ analysis.product.get_absolute_url }}">{{ analysis.product.name }}</a></li>
-  <li class="breadcrumb-item active">{{ analysis.name }}</li>
-</ol></nav>
+{% extends "app_shell.html" %}
 
-<div class="d-flex justify-content-between align-items-start mb-3">
-  <h1 class="h3 mb-0">{{ analysis.name }}</h1>
+{% block title %}{{ analysis.name }} — Verdant{% endblock %}
+
+{% block content %}
+<ol class="breadcrumb">
+  <li><a href="{{ analysis.product.get_absolute_url }}">{{ analysis.product.name }}</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">{{ analysis.name }}</li>
+</ol>
+
+<div class="flex flex-wrap items-start justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-bold tracking-[-0.03em] text-slate-900">{{ analysis.name }}</h1>
+    <div class="mt-2 flex items-center gap-2">
+      <span class="status-ready">{{ analysis.get_analysis_type_display }}</span>
+      <span class="{% if analysis.status == 'failed' %}status-warning{% else %}status-ready{% endif %}">
+        {{ analysis.get_status_display }}
+      </span>
+    </div>
+  </div>
+  {% if request.user.is_staff %}
   <form method="post" action="{% url 'analysis:run' analysis.pk %}">
-    {% csrf_token %}<button class="btn btn-sm btn-outline-primary">Re-run</button>
+    {% csrf_token %}
+    <button class="btn btn-outline"><i data-lucide="refresh-cw"></i> Re-run</button>
   </form>
+  {% endif %}
 </div>
 
-<p>
-  <span class="badge text-bg-secondary">{{ analysis.get_analysis_type_display }}</span>
-  <span class="badge
-    {% if analysis.status == 'completed' %}text-bg-success
-    {% elif analysis.status == 'failed' %}text-bg-danger
-    {% else %}text-bg-info{% endif %}">{{ analysis.get_status_display }}</span>
-</p>
-
 {% if analysis.error_message %}
-  <div class="alert alert-danger">{{ analysis.error_message }}</div>
+<div class="card mt-6 border-red-200 bg-red-50 p-4 text-sm text-red-800">{{ analysis.error_message }}</div>
 {% endif %}
 
-{% if analysis.statistics %}
-<h2 class="h5">Results</h2>
-<table class="table bg-body w-auto">
-  <tbody>
-  {% for key, value in analysis.statistics.items %}
-    <tr><th class="pe-4">{{ key }}</th><td>{{ value }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<div class="card"><div class="card-body empty-state">No results yet.</div></div>
-{% endif %}
+<div class="card mt-6 overflow-hidden">
+  <div class="section-header"><div><h2>Results</h2><p>Decision support — verify in the field</p></div></div>
+  {% if analysis.statistics %}
+  <dl class="detail-list p-5" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));">
+    {% for key, value in analysis.statistics.items %}
+    <div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>
+    {% endfor %}
+  </dl>
+  {% else %}
+  <div class="empty-state"><p class="title">No results yet</p><p class="detail">Run the analysis to produce results.</p></div>
+  {% endif %}
+</div>
 
 {% if analysis.result_file %}
-  <a href="{{ analysis.result_file.url }}" class="btn btn-sm btn-outline-secondary">Download result file</a>
+<a href="{{ analysis.result_file.url }}" class="btn btn-outline mt-4 inline-flex"><i data-lucide="download"></i> Download result file</a>
 {% endif %}
 {% endblock %}

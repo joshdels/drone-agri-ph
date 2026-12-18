@@ -14,6 +14,13 @@ class Farm(UUIDTimeStampedModel):
         on_delete=models.CASCADE,
         related_name="farms",
     )
+    # Non-admin users assigned to this farm. They get read-only visibility
+    # of the farm and everything beneath it.
+    managers = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        related_name="assigned_farms",
+        blank=True,
+    )
     name = models.CharField(max_length=200)
     owner_name = models.CharField(max_length=200, blank=True)
     location = models.CharField(max_length=300, blank=True)

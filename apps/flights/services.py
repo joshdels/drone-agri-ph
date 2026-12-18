@@ -1,10 +1,11 @@
 """Flight-specific business logic (image ingestion + validation)."""
 import logging
 import os
+import tempfile
 
 from django.conf import settings
 
-from apps.core.geospatial import metadata
+from apps.core.geospatial import metadata, vector
 
 from .models import FlightImage
 
@@ -13,6 +14,33 @@ logger = logging.getLogger(__name__)
 
 class ImageValidationError(Exception):
     pass
+
+
+def apply_coverage_file(flight, uploaded_file):
+    """Parse an uploaded footprint file and store it as the flight coverage.
+
+    Writes the upload to a temp file (never trusting its name for a path),
+    normalizes to WGS84, computes area and saves. Raises
+    vector.BoundaryParseError on invalid input.
+    """
+    ext = os.path.splitext(uploaded_file.name)[1].lower()
+    with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
+        for chunk in uploaded_file.chunks():
+            tmp.write(chunk)
+        tmp_path = tmp.name
+    try:
+        mp = vector.parse_boundary(tmp_path)
+        flight.coverage = mp
+        flight.coverage_hectares = round(vector.area_hectares(mp), 4)
+        flight.save(update_fields=[
+            "coverage", "coverage_hectares", "updated_at",
+        ])
+    finally:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
+    return flight
 
 
 def validate_image(uploaded_file):

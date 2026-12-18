@@ -1,6 +1,9 @@
 from django import forms
+from django.contrib.auth import get_user_model
 
 from .models import Farm
+
+User = get_user_model()
 
 
 class FarmForm(forms.ModelForm):
@@ -10,10 +13,19 @@ class FarmForm(forms.ModelForm):
         required=False,
         help_text="Optional GeoJSON, KML or zipped shapefile.",
     )
+    managers = forms.ModelMultipleChoiceField(
+        queryset=User.objects.filter(is_staff=False).order_by("username"),
+        required=False,
+        widget=forms.SelectMultiple(attrs={"size": 5}),
+        help_text="Non-admin users who may view this farm (read-only).",
+    )
 
     class Meta:
         model = Farm
-        fields = ["name", "owner_name", "location", "description", "crop_type"]
+        fields = [
+            "name", "owner_name", "location", "description", "crop_type",
+            "managers",
+        ]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
         }

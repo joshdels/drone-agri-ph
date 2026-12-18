@@ -1,7 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
-from apps.core.access import get_analysis
+from apps.core.access import admin_required, get_analysis
 
 from .services import run_analysis
 
@@ -13,6 +13,7 @@ def analysis_detail(request, pk):
 
 
 @login_required
+@admin_required
 def analysis_run(request, pk):
     analysis = get_analysis(request.user, pk)
     if request.method == "POST":

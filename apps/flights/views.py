@@ -2,40 +2,83 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
-from apps.core.access import get_flight, get_operation
+from apps.core.access import (
+    admin_required,
+    get_flight,
+    visible_farms,
+    visible_flights,
+)
+from apps.core.geospatial.vector import BoundaryParseError
 
 from .forms import FlightForm
-from .services import add_images
+from .services import add_images, apply_coverage_file
 
 
 @login_required
-def flight_create(request, operation_pk):
-    operation = get_operation(request.user, operation_pk)
+def flight_list(request):
+    flights = visible_flights(request.user).prefetch_related("farms")
+    return render(request, "flights/list.html", {
+        "flights": flights,
+        "nav_active": "flights",
+    })
+
+
+@login_required
+@admin_required
+def flight_create(request):
     if request.method == "POST":
-        form = FlightForm(request.POST)
+        form = FlightForm(request.POST, request.FILES)
         if form.is_valid():
             flight = form.save(commit=False)
-            flight.operation = operation
+            flight.owner = request.user
             flight.save()
+            form.save_m2m()
+            _handle_coverage(request, form, flight)
             messages.success(request, "Flight created.")
             return redirect(flight)
     else:
-        form = FlightForm()
-    return render(request, "flights/form.html", {
-        "form": form, "operation": operation, "mode": "create",
-    })
+        initial = {}
+        farm_pk = request.GET.get("farm")
+        if farm_pk:
+            initial["farms"] = visible_farms(request.user).filter(pk=farm_pk)
+        form = FlightForm(initial=initial)
+    return render(request, "flights/form.html", {"form": form, "mode": "create"})
 
 
 @login_required
 def flight_detail(request, pk):
     flight = get_flight(request.user, pk)
+    # Managers only see the covered farms they are allowed to see.
+    covered_farms = flight.farms.filter(
+        pk__in=visible_farms(request.user).values("pk")
+    )
     return render(request, "flights/detail.html", {
         "flight": flight,
+        "covered_farms": covered_farms,
         "images": flight.images.all(),
     })
 
 
 @login_required
+@admin_required
+def flight_edit(request, pk):
+    flight = get_flight(request.user, pk)
+    if request.method == "POST":
+        form = FlightForm(request.POST, request.FILES, instance=flight)
+        if form.is_valid():
+            flight = form.save()
+            _handle_coverage(request, form, flight)
+            messages.success(request, "Flight updated.")
+            return redirect(flight)
+    else:
+        form = FlightForm(instance=flight)
+    return render(request, "flights/form.html", {
+        "form": form, "mode": "edit", "flight": flight,
+    })
+
+
+@login_required
+@admin_required
 def flight_upload(request, pk):
     flight = get_flight(request.user, pk)
     if request.method == "POST":
@@ -53,11 +96,22 @@ def flight_upload(request, pk):
 
 
 @login_required
+@admin_required
 def flight_delete(request, pk):
     flight = get_flight(request.user, pk)
-    operation = flight.operation
     if request.method == "POST":
         flight.delete()
         messages.success(request, "Flight deleted.")
-        return redirect(operation)
+        return redirect("flights:list")
     return render(request, "flights/confirm_delete.html", {"flight": flight})
+
+
+def _handle_coverage(request, form, flight):
+    coverage_file = form.cleaned_data.get("coverage_file")
+    if not coverage_file:
+        return
+    try:
+        apply_coverage_file(flight, coverage_file)
+        messages.success(request, "Coverage footprint processed.")
+    except BoundaryParseError as exc:
+        messages.error(request, f"Coverage ignored: {exc}")

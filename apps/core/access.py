@@ -1,52 +1,89 @@
 """Ownership/authorization helpers (repeatable across apps).
 
-Every resource ultimately belongs to a Farm owned by a User. These helpers
-centralize the owner filter so views stay small and consistent.
+Access model (interim, pre-tenancy):
+
+- An **admin** is a Django staff user (``is_staff=True``). Admins see every
+  farm and everything beneath it, and are the only role that may create,
+  edit or delete farms, operations and flights.
+- A **manager** is a regular user. They see only the farms they are assigned
+  to (``Farm.managers``) and everything beneath those farms, read-only.
+
+Full Organization/Membership tenancy is a later phase; these helpers keep the
+visibility rules in one place so views stay small and consistent.
 """
+from functools import wraps
+
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
 
 
-def owned_farms(user):
+def is_admin(user):
+    """True for an authenticated staff user."""
+    return bool(user.is_authenticated and user.is_staff)
+
+
+def admin_required(view):
+    """View decorator: deny-by-default unless the user is an admin."""
+
+    @wraps(view)
+    def _wrapped(request, *args, **kwargs):
+        if not is_admin(request.user):
+            raise PermissionDenied("Administrator access required.")
+        return view(request, *args, **kwargs)
+
+    return _wrapped
+
+
+def visible_farms(user):
+    """Farms this user may see.
+
+    Admins see everything. Everyone else sees farms they own (the creator)
+    or are assigned to as a manager (read-only).
+    """
+    from django.db.models import Q
+
     from apps.farms.models import Farm
 
-    return Farm.objects.filter(owner=user)
+    if is_admin(user):
+        return Farm.objects.all()
+    return Farm.objects.filter(Q(owner=user) | Q(managers=user)).distinct()
+
+
+# Backwards-compatible alias (previous name).
+owned_farms = visible_farms
 
 
 def get_farm(user, pk):
-    return get_object_or_404(owned_farms(user), pk=pk)
+    return get_object_or_404(visible_farms(user), pk=pk)
 
 
 def get_operation(user, pk):
     from apps.operations.models import Operation
 
     return get_object_or_404(
-        Operation.objects.filter(farm__owner=user), pk=pk
+        Operation.objects.filter(farm__in=visible_farms(user)), pk=pk
     )
+
+
+def visible_flights(user):
+    """Flights this user may see: all for an admin, else any flight that
+    covers at least one farm they can see."""
+    from apps.flights.models import Flight
+
+    if is_admin(user):
+        return Flight.objects.all()
+    return Flight.objects.filter(farms__in=visible_farms(user)).distinct()
 
 
 def get_flight(user, pk):
-    from apps.flights.models import Flight
-
-    return get_object_or_404(
-        Flight.objects.filter(operation__farm__owner=user), pk=pk
-    )
-
-
-def get_job(user, pk):
-    from apps.processing.models import ProcessingJob
-
-    return get_object_or_404(
-        ProcessingJob.objects.filter(operation__farm__owner=user), pk=pk
-    )
+    return get_object_or_404(visible_flights(user), pk=pk)
 
 
 def get_product(user, pk):
     from apps.products.models import Product
 
     return get_object_or_404(
-        Product.objects.filter(
-            processing_job__operation__farm__owner=user
-        ),
+        Product.objects.filter(operation__farm__in=visible_farms(user)),
         pk=pk,
     )
 
@@ -56,7 +93,7 @@ def get_analysis(user, pk):
 
     return get_object_or_404(
         Analysis.objects.filter(
-            product__processing_job__operation__farm__owner=user
+            product__operation__farm__in=visible_farms(user)
         ),
         pk=pk,
     )

@@ -4,8 +4,7 @@ Thin layer that runs a requested analysis against a Product (or a Farm
 boundary) using the shared geospatial primitives in apps.core.geospatial,
 then persists statistics on the Analysis row.
 
-Analysis is intentionally decoupled from photogrammetry processing: it reads
-already-generated products and can be re-run at any time.
+Analysis reads catalog products and can be re-run independently at any time.
 """
 import logging
 import os

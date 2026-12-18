@@ -1,27 +1,93 @@
 {% extends "base.html" %}
-{% block title %}Log in{% endblock %}
-{% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-5">
-    <div class="card shadow-sm">
-      <div class="card-body">
-        <h1 class="h4 mb-3">Log in</h1>
-        <form method="post">
-          {% csrf_token %}
-          {% for field in form %}
-            <div class="mb-3">
-              <label class="form-label">{{ field.label }}</label>
-              <input type="{% if 'password' in field.name %}password{% else %}text{% endif %}"
-                     name="{{ field.name }}" class="form-control" required>
-            </div>
-          {% endfor %}
-          {% if form.non_field_errors %}
-            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
-          {% endif %}
-          <button class="btn btn-success w-100">Log in</button>
-        </form>
+
+{% block title %}Sign in — Verdant{% endblock %}
+
+{% block body %}
+<main class="login-shell">
+  <section class="login-story" aria-label="Product introduction">
+    <div class="login-story-inner">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true"><i data-lucide="leaf"></i></span>
+        <div>
+          <div class="text-[15px] font-bold text-white">Verdant</div>
+          <div class="text-[11px] text-blue-200">Farm intelligence</div>
+        </div>
       </div>
+      <div class="login-message">
+        <p class="eyebrow text-emerald-300">Field clarity, in one place</p>
+        <h1>See every farm with greater confidence.</h1>
+        <p>
+          Organize orthomosaics, review field conditions, and keep your team
+          aligned from survey to action.
+        </p>
+      </div>
+      <p class="login-footnote">Built for Philippine agriculture</p>
     </div>
-  </div>
-</div>
+  </section>
+
+  <section class="login-form-side">
+    <div class="login-mobile-brand">
+      <span class="brand-mark"><i data-lucide="leaf"></i></span>
+      <span class="font-bold text-slate-900">Verdant</span>
+    </div>
+    <div class="login-card">
+      <div>
+        <p class="eyebrow">Welcome back</p>
+        <h2>Sign in to your workspace</h2>
+        <p class="login-subtitle">Use your organization account to continue.</p>
+      </div>
+
+      {% if form.non_field_errors %}
+      <div class="login-error" role="alert">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+      {% endif %}
+
+      <form method="post" class="login-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <label>
+          <span>Username</span>
+          <span class="login-input-wrap">
+            <i data-lucide="user-round" aria-hidden="true"></i>
+            <input name="username" autocomplete="username" required autofocus
+              value="{{ form.username.value|default:'' }}">
+          </span>
+        </label>
+        <label>
+          <span>Password</span>
+          <span class="login-input-wrap">
+            <i data-lucide="lock-keyhole" aria-hidden="true"></i>
+            <input id="id_password" name="password" type="password"
+              autocomplete="current-password" required>
+            <button type="button" class="password-toggle" id="password-toggle"
+              aria-label="Show password">
+              <i data-lucide="eye"></i>
+            </button>
+          </span>
+        </label>
+        <button type="submit" class="btn btn-brand mt-1 w-full">Sign in</button>
+      </form>
+
+      <p class="login-help">Need access? Contact your organization manager.</p>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var toggle = document.getElementById("password-toggle")
+    var input = document.getElementById("id_password")
+    if (!toggle || !input) return
+    toggle.addEventListener("click", function () {
+      var show = input.type === "password"
+      input.type = show ? "text" : "password"
+      toggle.setAttribute("aria-label", show ? "Hide password" : "Show password")
+      toggle.innerHTML = '<i data-lucide="' + (show ? "eye-off" : "eye") + '"></i>'
+      if (window.lucide) lucide.createIcons()
+    })
+  })()
+</script>
 {% endblock %}

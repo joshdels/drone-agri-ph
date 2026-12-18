@@ -1,19 +1,31 @@
-{% extends "base.html" %}
-{% block title %}Operation{% endblock %}
-{% block content %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb">
-  <li class="breadcrumb-item"><a href="{% url 'farms:list' %}">Farms</a></li>
-  <li class="breadcrumb-item"><a href="{{ farm.get_absolute_url }}">{{ farm.name }}</a></li>
-  <li class="breadcrumb-item active">{% if mode == 'edit' %}Edit operation{% else %}New operation{% endif %}</li>
-</ol></nav>
+{% extends "app_shell.html" %}
 
-<div class="card"><div class="card-body">
-  <h1 class="h4 mb-3">{% if mode == 'edit' %}Edit operation{% else %}New operation{% endif %}</h1>
-  <form method="post">
-    {% csrf_token %}
-    {% include "components/form_fields.html" %}
-    <button class="btn btn-success">Save</button>
-    <a href="{{ farm.get_absolute_url }}" class="btn btn-link">Cancel</a>
-  </form>
-</div></div>
+{% block title %}{% if mode == 'edit' %}Edit operation{% else %}New operation{% endif %} — Verdant{% endblock %}
+
+{% block content %}
+<ol class="breadcrumb">
+  <li><a href="{% url 'farms:list' %}">Farms</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li><a href="{{ farm.get_absolute_url }}">{{ farm.name }}</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">{% if mode == 'edit' %}Edit operation{% else %}New operation{% endif %}</li>
+</ol>
+
+<div class="mx-auto max-w-2xl">
+  <div class="card p-6">
+    <h1 class="text-xl font-bold tracking-[-0.02em] text-slate-900">
+      {% if mode == 'edit' %}Edit operation{% else %}Add an operation{% endif %}
+    </h1>
+    <p class="mt-1 text-sm text-slate-500">A survey, campaign or monitoring event on {{ farm.name }}.</p>
+
+    <form method="post" class="mt-6">
+      {% csrf_token %}
+      {% include "components/form_fields.html" %}
+      <div class="mt-6 flex items-center gap-3">
+        <button type="submit" class="btn btn-brand"><i data-lucide="check"></i> Save operation</button>
+        <a href="{{ farm.get_absolute_url }}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}

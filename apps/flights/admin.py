@@ -14,9 +14,10 @@ class FlightImageInline(admin.TabularInline):
 
 @admin.register(Flight)
 class FlightAdmin(admin.ModelAdmin):
-    list_display = ("name", "operation", "flight_date", "image_count")
+    list_display = ("name", "owner", "flight_date", "image_count")
     search_fields = ("name", "drone_model", "sensor_type")
     readonly_fields = ("id", "created_at", "updated_at")
+    filter_horizontal = ("farms",)
     inlines = [FlightImageInline]
 
 

@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
 
 from apps.analysis.services import default_analyses_for_product
-from apps.core.access import get_product
+from apps.core.access import admin_required, get_product
 from django.shortcuts import redirect, render
 
 
@@ -32,6 +32,7 @@ def product_download(request, pk):
 
 
 @login_required
+@admin_required
 def product_analyze(request, pk):
     """Queue the default analyses for this product."""
     product = get_product(request.user, pk)

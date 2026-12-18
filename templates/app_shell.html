@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block body %}
+<div class="min-h-screen bg-plant-50 text-slate-950">
+  <aside class="sidebar hidden lg:flex">
+    <div class="brand-lockup">
+      <span class="brand-mark" aria-hidden="true"><i data-lucide="leaf"></i></span>
+      <div>
+        <div class="text-[15px] font-bold tracking-[-0.02em]">Verdant</div>
+        <div class="text-[11px] text-blue-200">Farm intelligence</div>
+      </div>
+    </div>
+
+    <nav class="mt-8 space-y-1" aria-label="Primary navigation">
+      <a class="nav-item {% if nav_active == 'overview' %}nav-item-active{% endif %}"
+         href="{% url 'farms:list' %}"
+         {% if nav_active == 'overview' %}aria-current="page"{% endif %}>
+        <i data-lucide="grid-2x2"></i><span>Overview</span>
+      </a>
+      <a class="nav-item {% if nav_active == 'farms' %}nav-item-active{% endif %}"
+         href="{% url 'farms:list' %}"
+         {% if nav_active == 'farms' %}aria-current="page"{% endif %}>
+        <i data-lucide="sprout"></i><span>Farms</span>
+      </a>
+      <a class="nav-item {% if nav_active == 'flights' %}nav-item-active{% endif %}"
+         href="{% url 'flights:list' %}"
+         {% if nav_active == 'flights' %}aria-current="page"{% endif %}>
+        <i data-lucide="plane"></i><span>Flights</span>
+      </a>
+      <span class="nav-item" aria-disabled="true" title="Coming soon">
+        <i data-lucide="file-image"></i><span>Imagery</span>
+      </span>
+      <span class="nav-item" aria-disabled="true" title="Coming soon">
+        <i data-lucide="map"></i><span>Map workspace</span>
+      </span>
+      <span class="nav-item" aria-disabled="true" title="Coming soon">
+        <i data-lucide="layers-3"></i><span>Analysis</span>
+      </span>
+      <span class="nav-item" aria-disabled="true" title="Coming soon">
+        <i data-lucide="users"></i><span>Team</span>
+      </span>
+    </nav>
+
+    <div class="mt-auto space-y-1">
+      <span class="nav-item" aria-disabled="true" title="Coming soon">
+        <i data-lucide="circle-help"></i> Help &amp; support
+      </span>
+      <span class="nav-item" aria-disabled="true" title="Coming soon">
+        <i data-lucide="settings"></i> Settings
+      </span>
+      <div class="w-full">
+        <button type="button" class="user-card" data-dropdown-toggle="user-menu"
+                data-dropdown-placement="top">
+          <span class="user-avatar">{{ request.user.get_username|slice:":2"|upper }}</span>
+          <span class="min-w-0 flex-1 text-left">
+            <span class="block truncate text-sm font-semibold">{{ request.user.get_username }}</span>
+            <span class="block truncate text-xs text-blue-200">
+              {% if request.user.is_staff %}Administrator{% else %}Farm manager{% endif %}
+            </span>
+          </span>
+          <i data-lucide="chevron-down" class="text-blue-200"></i>
+        </button>
+        <div id="user-menu" class="z-40 hidden w-48 rounded-lg bg-white shadow">
+          <ul class="py-1 text-sm text-slate-700">
+            <li>
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="block w-full px-4 py-2 text-left hover:bg-plant-50">
+                  Sign out
+                </button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="lg:pl-[248px]">
+    <header class="topbar">
+      <div class="flex min-w-0 items-center gap-3">
+        <button class="icon-button lg:hidden" type="button" aria-label="Open navigation">
+          <i data-lucide="menu"></i>
+        </button>
+        <a class="org-switcher" href="{% url 'farms:list' %}">
+          <span class="org-badge">TA</span>
+          <span class="hidden min-w-0 sm:block">
+            <span class="block truncate text-sm font-semibold">TopMap Agriculture</span>
+            <span class="block text-left text-xs text-slate-500">Central Luzon</span>
+          </span>
+        </a>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="icon-button" type="button" aria-label="Notifications">
+          <i data-lucide="bell"></i>
+        </button>
+        {% if request.user.is_staff %}
+        <a class="btn btn-brand hidden sm:inline-flex" href="{% url 'farms:create' %}">
+          <i data-lucide="plus"></i> Add farm
+        </a>
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      {% if messages %}
+      <div class="mb-6 space-y-3">
+        {% for message in messages %}
+        <div role="status"
+             class="rounded-[10px] border px-4 py-3 text-sm
+             {% if message.tags == 'success' %}border-emerald-200 bg-emerald-50 text-emerald-800
+             {% elif message.tags == 'error' %}border-red-200 bg-red-50 text-red-800
+             {% elif message.tags == 'warning' %}border-amber-200 bg-amber-50 text-amber-800
+             {% else %}border-slate-200 bg-white text-slate-700{% endif %}">
+          {{ message }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

@@ -1,66 +1,54 @@
-{% extends "base.html" %}
-{% block title %}{{ operation.name }}{% endblock %}
+{% extends "app_shell.html" %}
+
+{% block title %}{{ operation.name }} — Verdant{% endblock %}
+
 {% block content %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb">
-  <li class="breadcrumb-item"><a href="{% url 'farms:list' %}">Farms</a></li>
-  <li class="breadcrumb-item"><a href="{{ operation.farm.get_absolute_url }}">{{ operation.farm.name }}</a></li>
-  <li class="breadcrumb-item active">{{ operation.name }}</li>
-</ol></nav>
+<ol class="breadcrumb">
+  <li><a href="{% url 'farms:list' %}">Farms</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li><a href="{{ operation.farm.get_absolute_url }}">{{ operation.farm.name }}</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">{{ operation.name }}</li>
+</ol>
 
-<div class="d-flex justify-content-between align-items-start mb-3">
+<div class="flex flex-wrap items-start justify-between gap-4">
   <div>
-    <h1 class="h3 mb-1">{{ operation.name }}</h1>
-    <span class="badge text-bg-secondary">{{ operation.get_operation_type_display }}</span>
-    {% if operation.operation_date %}<span class="text-secondary ms-2">{{ operation.operation_date }}</span>{% endif %}
+    <h1 class="text-2xl font-bold tracking-[-0.03em] text-slate-900">{{ operation.name }}</h1>
+    <p class="mt-1 text-sm text-slate-500">
+      {{ operation.get_operation_type_display }}{% if operation.operation_date %} · {{ operation.operation_date }}{% endif %}
+    </p>
   </div>
-  <a href="{% url 'operations:edit' operation.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+  {% if request.user.is_staff %}
+  <div class="flex items-center gap-2">
+    <a class="btn btn-outline" href="{% url 'operations:edit' operation.pk %}"><i data-lucide="pencil"></i> Edit</a>
+    <a class="btn btn-outline" href="{% url 'operations:delete' operation.pk %}"><i data-lucide="trash-2"></i> Delete</a>
+  </div>
+  {% endif %}
 </div>
 
-<div class="row g-4">
-  <div class="col-lg-6">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <h2 class="h5 mb-0">Flights</h2>
-      <a href="{% url 'flights:create' operation.pk %}" class="btn btn-sm btn-success">+ Flight</a>
-    </div>
-    {% if flights %}
-    <table class="table bg-body">
-      <thead><tr><th>Name</th><th>Date</th><th>Images</th></tr></thead>
-      <tbody>
-      {% for flight in flights %}
-        <tr>
-          <td><a href="{{ flight.get_absolute_url }}">{{ flight.name }}</a></td>
-          <td>{{ flight.flight_date|default:"—" }}</td>
-          <td>{{ flight.image_count }}</td>
-        </tr>
+<div class="mt-6">
+  <div class="card overflow-hidden">
+    <div class="section-header"><div><h2>Products</h2><p>Orthomosaics and derived outputs</p></div></div>
+    <div class="divide-y divide-slate-100">
+      {% for product in products %}
+      <a class="farm-row" href="{{ product.get_absolute_url }}" style="text-decoration:none;color:inherit;">
+        <div class="farm-thumb" aria-hidden="true"><i data-lucide="image"></i></div>
+        <div class="min-w-0 flex-1"><h3 class="truncate">{{ product }}</h3></div>
+      </a>
+      {% empty %}
+      <div class="empty-state">
+        <p class="title">No products yet</p>
+        <p class="detail">Uploaded imagery products will appear here.</p>
+      </div>
       {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <div class="card"><div class="card-body empty-state">No flights yet.</div></div>
-    {% endif %}
-  </div>
-
-  <div class="col-lg-6">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <h2 class="h5 mb-0">Processing jobs</h2>
-      <a href="{% url 'processing:create' operation.pk %}" class="btn btn-sm btn-primary">+ Process</a>
     </div>
-    {% if jobs %}
-    <table class="table bg-body">
-      <thead><tr><th>Name</th><th>Status</th><th>Progress</th></tr></thead>
-      <tbody>
-      {% for job in jobs %}
-        <tr>
-          <td><a href="{{ job.get_absolute_url }}">{{ job.name }}</a></td>
-          <td>{{ job.get_status_display }}</td>
-          <td>{{ job.progress|floatformat:0 }}%</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <div class="card"><div class="card-body empty-state">No processing jobs yet.</div></div>
-    {% endif %}
   </div>
 </div>
+
+{% if operation.description or operation.notes %}
+<div class="card mt-6 p-5">
+  {% if operation.description %}<p class="text-sm leading-6 text-slate-700">{{ operation.description }}</p>{% endif %}
+  {% if operation.notes %}<p class="mt-3 text-sm leading-6 text-slate-500">{{ operation.notes }}</p>{% endif %}
+</div>
+{% endif %}
 {% endblock %}

@@ -1,18 +1,39 @@
-{% extends "base.html" %}
-{% block title %}{% if mode == 'edit' %}Edit farm{% else %}New farm{% endif %}{% endblock %}
-{% block content %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb">
-  <li class="breadcrumb-item"><a href="{% url 'farms:list' %}">Farms</a></li>
-  <li class="breadcrumb-item active">{% if mode == 'edit' %}Edit{% else %}New{% endif %}</li>
-</ol></nav>
+{% extends "app_shell.html" %}
 
-<div class="card"><div class="card-body">
-  <h1 class="h4 mb-3">{% if mode == 'edit' %}Edit farm{% else %}New farm{% endif %}</h1>
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {% include "components/form_fields.html" %}
-    <button class="btn btn-success">Save</button>
-    <a href="{% url 'farms:list' %}" class="btn btn-link">Cancel</a>
-  </form>
-</div></div>
+{% block title %}{% if mode == 'edit' %}Edit farm{% else %}New farm{% endif %} — Verdant{% endblock %}
+
+{% block content %}
+<ol class="breadcrumb">
+  <li><a href="{% url 'farms:list' %}">Farms</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  {% if mode == 'edit' %}
+  <li><a href="{{ farm.get_absolute_url }}">{{ farm.name }}</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">Edit</li>
+  {% else %}
+  <li class="current" aria-current="page">New farm</li>
+  {% endif %}
+</ol>
+
+<div class="mx-auto max-w-2xl">
+  <div class="card p-6">
+    <h1 class="text-xl font-bold tracking-[-0.02em] text-slate-900">
+      {% if mode == 'edit' %}Edit farm{% else %}Add a new farm{% endif %}
+    </h1>
+    <p class="mt-1 text-sm text-slate-500">
+      Enter the farm details. Assign managers to grant them read-only access.
+    </p>
+
+    <form method="post" enctype="multipart/form-data" class="mt-6">
+      {% csrf_token %}
+      {% include "components/form_fields.html" %}
+      <div class="mt-6 flex items-center gap-3">
+        <button type="submit" class="btn btn-brand">
+          <i data-lucide="check"></i> Save farm
+        </button>
+        <a href="{% url 'farms:list' %}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}

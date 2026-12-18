@@ -24,6 +24,14 @@ media/
 # Static collected
 staticfiles/
 
+# Frontend dependencies and local build metadata
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+static/frontend/
+
 # Test / coverage
 .pytest_cache/
 .coverage

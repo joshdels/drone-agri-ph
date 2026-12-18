@@ -1,8 +1,9 @@
-.PHONY: help install setup migrate migrations superuser run worker test check \
+.PHONY: help install setup migrate migrations superuser dev-user run test check \
 	docker-up docker-down docker-migrate docker-test
 
 UV := uv
 MANAGE := $(UV) run --frozen python manage.py
+COMPOSE := docker compose -f .docker/compose.yml
 
 help: ## Show the available commands
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <target>\n\n"} /^[a-zA-Z_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -21,11 +22,12 @@ migrations: ## Create migrations after model changes
 superuser: ## Create a Django superuser
 	$(MANAGE) createsuperuser
 
-run: ## Start the Django development server
-	$(MANAGE) runserver
+dev-user: ## Create/reset the documented DEBUG-only development login
+	$(MANAGE) create_dev_user --reset
 
-worker: ## Start the processing worker
-	$(MANAGE) run_processing_worker
+run: ## Create the dev login and start Django
+	$(MANAGE) create_dev_user
+	$(MANAGE) runserver
 
 test: ## Run the test suite
 	$(UV) run --frozen pytest
@@ -34,13 +36,13 @@ check: ## Run Django's system checks
 	$(MANAGE) check
 
 docker-up: ## Build and start the Docker Compose stack
-	docker compose up --build
+	$(COMPOSE) up --build
 
 docker-down: ## Stop the Docker Compose stack
-	docker compose down
+	$(COMPOSE) down
 
 docker-migrate: ## Apply migrations in Docker Compose
-	docker compose run --rm web python manage.py migrate
+	$(COMPOSE) run --rm web python manage.py migrate
 
 docker-test: ## Run tests in Docker Compose
-	docker compose run --rm web pytest
+	$(COMPOSE) run --rm web pytest

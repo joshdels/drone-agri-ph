@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.contrib.gis.db import models as gis_models
 from django.db import models
 from django.urls import reverse
 
@@ -6,12 +8,25 @@ from apps.core.storage import flight_image_path
 
 
 class Flight(UUIDTimeStampedModel):
-    """An individual drone flight / image collection session."""
+    """A drone flight / image collection session.
 
-    operation = models.ForeignKey(
-        "operations.Operation",
+    A flight is a top-level capture event: a single flight can cover one or
+    more farms (``farms``), so it is not nested under a single farm. Its
+    optional ``coverage`` footprint is normalized to WGS84.
+    """
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="flights",
+        null=True,
+        blank=True,
+    )
+    # Farms this flight covers. Visibility flows through these.
+    farms = models.ManyToManyField(
+        "farms.Farm",
+        related_name="flights",
+        blank=True,
     )
     name = models.CharField(max_length=200)
     flight_date = models.DateField(null=True, blank=True)
@@ -21,6 +36,12 @@ class Flight(UUIDTimeStampedModel):
     )
     sensor_type = models.CharField(max_length=120, blank=True)
     notes = models.TextField(blank=True)
+
+    # Optional flown footprint, normalized to settings.DEFAULT_SRID (WGS84).
+    coverage = gis_models.MultiPolygonField(
+        srid=settings.DEFAULT_SRID, null=True, blank=True
+    )
+    coverage_hectares = models.FloatField(null=True, blank=True)
 
     class Meta:
         ordering = ["-flight_date", "name"]

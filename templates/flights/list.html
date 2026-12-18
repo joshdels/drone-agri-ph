@@ -1,0 +1,63 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Flights — Verdant{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">Capture log</p>
+    <h1>Flights</h1>
+    <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+      Drone capture sessions. A single flight can cover several farms.
+    </p>
+  </div>
+  {% if request.user.is_staff %}
+  <a class="btn btn-brand" href="{% url 'flights:create' %}">
+    <i data-lucide="plus"></i> Add flight
+  </a>
+  {% endif %}
+</section>
+
+<div class="card mt-8 overflow-hidden">
+  <div class="section-header">
+    <div><h2>All flights</h2><p>Most recent first</p></div>
+  </div>
+  <div class="divide-y divide-slate-100">
+    {% for flight in flights %}
+    <a class="farm-row" href="{{ flight.get_absolute_url }}" style="text-decoration:none;color:inherit;">
+      <div class="farm-thumb" aria-hidden="true"><i data-lucide="plane"></i></div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="truncate">{{ flight.name }}</h3>
+            <p>
+              {% for farm in flight.farms.all %}{{ farm.name }}{% if not forloop.last %}, {% endif %}{% empty %}No farms linked{% endfor %}
+            </p>
+          </div>
+        </div>
+        <div class="farm-meta">
+          {% if flight.flight_date %}<span>{{ flight.flight_date }}</span>{% endif %}
+          {% if flight.drone_model %}<span>{{ flight.drone_model }}</span>{% endif %}
+          <span>{{ flight.farms.count }} farm{{ flight.farms.count|pluralize }}</span>
+          <span>{{ flight.image_count }} images</span>
+          {% if flight.coverage_hectares %}<span>{{ flight.coverage_hectares|floatformat:1 }} ha</span>{% endif %}
+        </div>
+      </div>
+    </a>
+    {% empty %}
+    <div class="empty-state">
+      <p class="title">No flights yet</p>
+      <p class="detail">
+        {% if request.user.is_staff %}Add a flight and choose the farms it covers.
+        {% else %}Flights covering your farms will appear here.{% endif %}
+      </p>
+      {% if request.user.is_staff %}
+      <a class="btn btn-brand mt-4 inline-flex" href="{% url 'flights:create' %}">
+        <i data-lucide="plus"></i> Add flight
+      </a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

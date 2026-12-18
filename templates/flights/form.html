@@ -1,19 +1,38 @@
-{% extends "base.html" %}
-{% block title %}Flight{% endblock %}
-{% block content %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb">
-  <li class="breadcrumb-item"><a href="{{ operation.farm.get_absolute_url }}">{{ operation.farm.name }}</a></li>
-  <li class="breadcrumb-item"><a href="{{ operation.get_absolute_url }}">{{ operation.name }}</a></li>
-  <li class="breadcrumb-item active">{% if mode == 'edit' %}Edit flight{% else %}New flight{% endif %}</li>
-</ol></nav>
+{% extends "app_shell.html" %}
 
-<div class="card"><div class="card-body">
-  <h1 class="h4 mb-3">{% if mode == 'edit' %}Edit flight{% else %}New flight{% endif %}</h1>
-  <form method="post">
-    {% csrf_token %}
-    {% include "components/form_fields.html" %}
-    <button class="btn btn-success">Save</button>
-    <a href="{{ operation.get_absolute_url }}" class="btn btn-link">Cancel</a>
-  </form>
-</div></div>
+{% block title %}{% if mode == 'edit' %}Edit flight{% else %}New flight{% endif %} — Verdant{% endblock %}
+
+{% block content %}
+<ol class="breadcrumb">
+  <li><a href="{% url 'flights:list' %}">Flights</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  {% if mode == 'edit' %}
+  <li><a href="{{ flight.get_absolute_url }}">{{ flight.name }}</a></li>
+  <li class="sep" aria-hidden="true">/</li>
+  <li class="current" aria-current="page">Edit</li>
+  {% else %}
+  <li class="current" aria-current="page">New flight</li>
+  {% endif %}
+</ol>
+
+<div class="mx-auto max-w-2xl">
+  <div class="card p-6">
+    <h1 class="text-xl font-bold tracking-[-0.02em] text-slate-900">
+      {% if mode == 'edit' %}Edit flight{% else %}Add a flight{% endif %}
+    </h1>
+    <p class="mt-1 text-sm text-slate-500">
+      Record a capture session and the farm(s) it covers. One flight can span
+      several farms.
+    </p>
+
+    <form method="post" enctype="multipart/form-data" class="mt-6">
+      {% csrf_token %}
+      {% include "components/form_fields.html" %}
+      <div class="mt-6 flex items-center gap-3">
+        <button type="submit" class="btn btn-brand"><i data-lucide="check"></i> Save flight</button>
+        <a href="{% url 'flights:list' %}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}

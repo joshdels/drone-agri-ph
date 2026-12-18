@@ -1,0 +1,21 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Access denied — Verdant{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-lg">
+  <div class="card p-8 text-center">
+    <span class="mx-auto grid size-12 place-items-center rounded-full bg-amber-50 text-amber-600">
+      <i data-lucide="lock"></i>
+    </span>
+    <h1 class="mt-4 text-lg font-bold text-slate-900">Access denied</h1>
+    <p class="mt-2 text-sm text-slate-600">
+      You don’t have permission to do that. Creating and editing farms,
+      operations and flights is limited to administrators.
+    </p>
+    <a href="{% url 'farms:list' %}" class="btn btn-brand mt-6 inline-flex">
+      <i data-lucide="arrow-left"></i> Back to overview
+    </a>
+  </div>
+</div>
+{% endblock %}

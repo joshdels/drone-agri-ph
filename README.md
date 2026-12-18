@@ -1,88 +1,109 @@
-# Drone Agriculture Processing Platform
+# Philippine Farm Imagery Catalog
 
-A simple, extensible prototype that turns raw drone imagery into georeferenced
-products (orthomosaic, DSM/DTM, point cloud) using **NodeODM**, and runs basic
-agricultural geospatial analysis — built with Django + GeoDjango + PostGIS.
+An upload-first Django platform for Philippine farm teams to catalog
+georeferenced orthomosaics, view them by farm and survey date, record map
+observations, and retain traceable analysis products.
 
-Workflow: **Farm → Operation → Flight → Processing → Product → Analysis**
+Target workflow:
 
-## Stack
+**Organization → Farm → Survey → Uploaded Product → Map → Analysis → Report**
 
-Python 3.12 · Django 5.1 · GeoDjango · PostgreSQL/PostGIS · Bootstrap 5 · HTMX
-· NodeODM + PyODM · GDAL · Rasterio · Docker Compose · [uv](https://docs.astral.sh/uv/).
+Farm boundaries are optional. A **flight** is a top-level capture event that
+can cover one or more farms (a single drone flight often spans several), so it
+is linked to farms by a many-to-many and carries its own optional coverage
+footprint. The orthomosaic or another provider-generated geospatial product is
+the input; raw-image photogrammetry is outside the current product scope.
 
-## Quick start (Docker)
+## Current status
 
-```bash
-cp .env.example .env            # edit DJANGO_SECRET_KEY etc.
-docker compose up --build
+The NodeODM integration and processing worker have been retired. Existing
+product records migrate from processing jobs to their operation/survey record.
+
+Access uses an interim, pre-tenancy model until Organization/Membership lands:
+
+- An **admin** is a Django staff user (`is_staff=True`): sees every farm,
+  operation and flight, and is the only role that can create, edit or delete
+  them.
+- A **manager** is a regular user assigned to farms (`Farm.managers`). They see
+  only their assigned farms and the flights that cover them (farm by farm — a
+  flight touching an unassigned farm does not reveal that farm), read-only.
+
+Visibility is centralized in `apps/core/access.py`. The next implementation
+phase is organization membership and direct product ingestion.
+
+Domain model as built today:
+
+```text
+User (is_staff = admin)
+  │ owns / assigned via Farm.managers (read-only)
+  ▼
+Farm ── optional Boundary
+  └─ Operation (survey) ── Product ── AnalysisRun
+                             └─ ProductAsset
+
+Flight ══ covers one or more ══ Farm        (many-to-many)
+   └─ FlightImage
 ```
 
-This starts PostgreSQL+PostGIS, NodeODM (localhost-only), the Django web app
-(migrations + static run automatically), and the processing worker.
+## Technology direction
 
-Create an admin user, then log in at http://localhost:8000:
+The backend foundation remains Python 3.12, Django 5.1, GeoDjango,
+PostgreSQL/PostGIS, Rasterio/GDAL, Docker Compose, and `uv`. The UI is
+server-rendered Django templates styled with Tailwind CSS and Flowbite
+components, with Lucide icons. There is no separate frontend build step or
+Node toolchain: Tailwind and Flowbite load from a CDN and the bespoke
+component styling lives in `static/css/app.css`.
 
-```bash
-docker compose run --rm web python manage.py createsuperuser
-```
+Celery/Redis, S3-compatible storage, Cloud-Optimized GeoTIFF generation,
+MapLibre, and raster tile delivery are phase-gated additions, not dependencies
+to add before their workflows are implemented.
 
-## Quick start (local, uv)
+## Planned first release
 
-Requires system GDAL/GEOS/PROJ and a PostGIS database. See
-[docs/installation.md](docs/installation.md).
+- Organizations and staff roles: owner, manager, analyst, field staff, viewer
+  (interim today: admin = Django staff, plus farm-assigned read-only managers).
+- Farms with Philippine location fields and optional boundaries.
+- Dated survey/import records, and top-level flights that can span farms.
+- Validated GeoTIFF upload and a protected, searchable product catalog.
+- Immutable originals, checksums, spatial metadata, provenance, and audit.
+- A path to maps, annotations, field verification, and compatible analyses.
+
+## Development
+
+Current prototype commands remain:
 
 ```bash
 uv sync
-cp .env.example .env            # set POSTGRES_HOST=localhost, NODEODM_HOST=localhost
 uv run python manage.py migrate
 uv run python manage.py createsuperuser
 uv run python manage.py runserver
-# in a second terminal:
-uv run python manage.py run_processing_worker
+uv run pytest
 ```
 
-The same local commands are available through the Makefile:
+Read [AGENTS.md](AGENTS.md) before changing code. Never claim tests pass unless
+they were run.
 
-```bash
-make setup       # install locked dependencies and run migrations
-make run         # start Django
-make worker      # start the processing worker in another terminal
-make test        # run tests
-make help        # list all targets
+### Development login
+
+For local development only, `make run` and the development Compose stack create
+this account when it does not exist:
+
+```text
+Username: admin
+Password: admin12345!
 ```
 
-## Using it
+Run `make dev-user` to create the account or reset its password. The values come
+from `DEV_USER_USERNAME` and `DEV_USER_PASSWORD` in the ignored `.env`; change
+them for any shared environment. The command refuses to run when `DEBUG=false`.
 
-1. Create a **Farm** (boundary optional: GeoJSON/KML/zipped shapefile).
-2. Add an **Operation**, then one or more **Flights**.
-3. Upload overlapping drone **images** to each flight.
-4. Create a **Processing job** from selected flights (same operation).
-5. The worker submits to NodeODM; watch progress on the job page (HTMX polling).
-6. When complete, **Products** appear — preview and download them.
-7. Run **Analysis** (raster metadata, elevation stats, slope) on products.
+## Planning documents
 
-Reprocessing creates new jobs; previous results are never overwritten.
-
-## Tests
-
-```bash
-docker compose run --rm web pytest      # or: uv run pytest
-```
-
-NodeODM is mocked in tests. A real photogrammetry smoke test is described in
-[docs/processing-pipeline.md](docs/processing-pipeline.md).
-
-## Documentation
-
-- [Architecture](docs/architecture.md)
-- [Database](docs/database.md)
-- [Processing pipeline](docs/processing-pipeline.md)
-- [Installation](docs/installation.md)
+- [Product strategy and phased roadmap](docs/product-roadmap.md)
+- [Target architecture](docs/architecture.md)
+- [Frontend architecture and responsive rules](docs/frontend.md)
+- [Target data model](docs/database.md)
+- [Scaling and production architecture](docs/scaling-plan.md)
 - [Future expansion](docs/future-expansion.md)
-- [AGENTS.md](AGENTS.md) — development conventions
-
-## Licensing note
-
-Review OpenDroneMap / NodeODM licensing obligations (AGPL) before any
-commercial deployment.
+- [Product ingestion pipeline](docs/processing-pipeline.md)
+- [Installation](docs/installation.md)

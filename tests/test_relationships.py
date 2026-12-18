@@ -3,40 +3,45 @@ import pytest
 
 
 @pytest.mark.django_db
-def test_farm_operation_flight_hierarchy(flight, operation, farm):
-    assert flight.operation == operation
+def test_farm_operation_structure(operation, farm):
     assert operation.farm == farm
     assert farm.operations.count() == 1
-    assert operation.flights.count() == 1
 
 
 @pytest.mark.django_db
-def test_cascade_delete_farm(farm, operation, flight):
+def test_flight_covers_farms(flight, farm):
+    # A flight is top-level and linked to one or more farms (M2M).
+    assert farm in flight.farms.all()
+    assert farm.flights.count() == 1
+
+
+@pytest.mark.django_db
+def test_delete_farm_cascades_operations_but_keeps_flight(farm, operation, flight):
     from apps.flights.models import Flight
     from apps.operations.models import Operation
 
     farm.delete()
+    # Operations hang off the farm and cascade away.
     assert Operation.objects.count() == 0
-    assert Flight.objects.count() == 0
+    # A flight can cover several farms, so it survives; it just loses the link.
+    assert Flight.objects.count() == 1
+    assert flight.farms.count() == 0
 
 
 @pytest.mark.django_db
-def test_processing_job_requires_same_operation(operation, flight):
-    from apps.operations.models import Operation
-    from apps.processing.models import ProcessingJob
+def test_product_belongs_to_operation(operation):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from apps.products.models import Product
 
-    other_op = Operation.objects.create(farm=operation.farm, name="Other")
-    from apps.flights.models import Flight
+    product = Product.objects.create(
+        operation=operation,
+        name="Orthomosaic",
+        product_type=Product.Type.ORTHOMOSAIC,
+        output_file=SimpleUploadedFile("ortho.tif", b"test"),
+    )
 
-    foreign_flight = Flight.objects.create(operation=other_op, name="X")
-
-    job = ProcessingJob.objects.create(operation=operation, name="J")
-    job.flights.add(flight, foreign_flight)
-
-    from django.core.exceptions import ValidationError
-
-    with pytest.raises(ValidationError):
-        job.clean()
+    assert product.operation == operation
+    assert operation.products.get() == product
 
 
 @pytest.mark.django_db

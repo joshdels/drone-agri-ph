@@ -6,8 +6,7 @@ from apps.core.storage import analysis_result_path
 
 
 class Analysis(UUIDModel):
-    """An analytical result derived from a product. Kept separate from
-    photogrammetry processing so analysis can be re-run independently."""
+    """A versionable analytical result derived from a catalog product."""
 
     class Type(models.TextChoices):
         BOUNDARY = "boundary", "Farm boundary"

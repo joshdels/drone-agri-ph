@@ -31,7 +31,9 @@ def operation(db, farm):
 
 
 @pytest.fixture
-def flight(db, operation):
+def flight(db, farm, user):
     from apps.flights.models import Flight
 
-    return Flight.objects.create(operation=operation, name="Flight A")
+    f = Flight.objects.create(owner=user, name="Flight A")
+    f.farms.add(farm)
+    return f

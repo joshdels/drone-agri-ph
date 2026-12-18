@@ -2,20 +2,24 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
-from apps.core.access import get_farm, owned_farms
+from apps.core.access import admin_required, get_farm, visible_farms
 from apps.core.geospatial.vector import BoundaryParseError
 
 from .forms import FarmForm
-from .services import apply_boundary_file
+from .services import apply_boundary_file, portfolio_dashboard_data
 
 
 @login_required
 def farm_list(request):
-    farms = owned_farms(request.user)
-    return render(request, "farms/list.html", {"farms": farms})
+    farms = visible_farms(request.user)
+    return render(request, "farms/list.html", {
+        "data": portfolio_dashboard_data(request.user, farms),
+        "nav_active": "overview",
+    })
 
 
 @login_required
+@admin_required
 def farm_create(request):
     if request.method == "POST":
         form = FarmForm(request.POST, request.FILES)
@@ -23,6 +27,7 @@ def farm_create(request):
             farm = form.save(commit=False)
             farm.owner = request.user
             farm.save()
+            form.save_m2m()
             _handle_boundary(request, form, farm)
             messages.success(request, "Farm created.")
             return redirect(farm)
@@ -41,6 +46,7 @@ def farm_detail(request, pk):
 
 
 @login_required
+@admin_required
 def farm_edit(request, pk):
     farm = get_farm(request.user, pk)
     if request.method == "POST":
@@ -58,6 +64,7 @@ def farm_edit(request, pk):
 
 
 @login_required
+@admin_required
 def farm_delete(request, pk):
     farm = get_farm(request.user, pk)
     if request.method == "POST":

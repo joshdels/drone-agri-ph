@@ -2,12 +2,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
-from apps.core.access import get_farm, get_operation
+from apps.core.access import admin_required, get_farm, get_operation
 
 from .forms import OperationForm
 
 
 @login_required
+@admin_required
 def operation_create(request, farm_pk):
     farm = get_farm(request.user, farm_pk)
     if request.method == "POST":
@@ -30,12 +31,12 @@ def operation_detail(request, pk):
     op = get_operation(request.user, pk)
     return render(request, "operations/detail.html", {
         "operation": op,
-        "flights": op.flights.all(),
-        "jobs": op.processing_jobs.all(),
+        "products": op.products.all(),
     })
 
 
 @login_required
+@admin_required
 def operation_edit(request, pk):
     op = get_operation(request.user, pk)
     if request.method == "POST":
@@ -52,6 +53,7 @@ def operation_edit(request, pk):
 
 
 @login_required
+@admin_required
 def operation_delete(request, pk):
     op = get_operation(request.user, pk)
     farm = op.farm

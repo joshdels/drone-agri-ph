@@ -1,13 +1,13 @@
 [project]
 name = "drone-agri-ph"
 version = "0.1.0"
-description = "Agricultural drone imagery processing platform (NodeODM + GeoDjango MVP)"
+description = "Philippine agricultural imagery catalog built with GeoDjango"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 
 # NOTE on GDAL: we deliberately do NOT depend on the `GDAL` Python package.
 # GeoDjango loads the system libgdal/libgeos/libproj via ctypes (installed in
-# the Dockerfile / documented in docs/installation.md), and rasterio + fiona
+# the container image / documented in docs/installation.md), and rasterio + fiona
 # ship their own GDAL inside their manylinux wheels. Adding the `GDAL` pip
 # package only reintroduces the fragile "binding must match system libgdal"
 # problem, so it is omitted on purpose.
@@ -20,7 +20,6 @@ dependencies = [
     "fiona==1.10.1",
     "shapely==2.0.6",
     "pyproj==3.7.0",
-    "pyodm==1.5.11",
     "exifread==3.0.0",
     "python-dotenv==1.0.1",
     "dj-database-url==2.3.0",
