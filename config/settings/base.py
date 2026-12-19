@@ -145,6 +145,13 @@ ALLOWED_IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".tif", ".tiff", ".png"]
 # CRS everything vector is normalized to for storage.
 DEFAULT_SRID = 4326
 
+# Keyless MapLibre-compatible vector basemap. Override in production when a
+# contracted or self-hosted provider is required.
+MAP_BASE_STYLE_URL = env(
+    "MAP_BASE_STYLE_URL",
+    "https://tiles.openfreemap.org/styles/liberty",
+)
+
 # ---- Logging ----
 LOGGING = {
     "version": 1,

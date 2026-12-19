@@ -1,21 +1,48 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.conf import settings
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 
 from apps.core.access import admin_required, get_farm, visible_farms
 from apps.core.geospatial.vector import BoundaryParseError
 
 from .forms import FarmForm
-from .services import apply_boundary_file, portfolio_dashboard_data
+from .services import (
+    apply_boundary_file,
+    farm_boundary_vector_tile,
+    portfolio_dashboard_data,
+    portfolio_map_data,
+)
 
 
 @login_required
 def farm_list(request):
     farms = visible_farms(request.user)
+    initial_view = "map" if request.GET.get("view") == "map" else "list"
     return render(request, "farms/list.html", {
         "data": portfolio_dashboard_data(request.user, farms),
-        "nav_active": "overview",
+        "map_farms": portfolio_map_data(farms),
+        "map_style_url": settings.MAP_BASE_STYLE_URL,
+        "initial_view": initial_view,
+        "nav_active": "farms",
     })
+
+
+@login_required
+def farm_boundary_tile(request, zoom, tile_x, tile_y):
+    if not 0 <= zoom <= 22:
+        raise Http404("Unsupported zoom level.")
+    max_coordinate = (1 << zoom) - 1
+    if not (0 <= tile_x <= max_coordinate and 0 <= tile_y <= max_coordinate):
+        raise Http404("Tile is outside the map.")
+
+    farm_ids = visible_farms(request.user).values_list("id", flat=True)
+    tile = farm_boundary_vector_tile(farm_ids, zoom, tile_x, tile_y)
+    response = HttpResponse(tile, content_type="application/vnd.mapbox-vector-tile")
+    response["Cache-Control"] = "private, max-age=300"
+    response["Vary"] = "Cookie"
+    return response
 
 
 @login_required

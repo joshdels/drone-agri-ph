@@ -1,0 +1,154 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Overview — Verdant{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">Dashboard</p>
+    <h1>Overview</h1>
+    <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+      A portfolio snapshot — coverage, capture activity, and current field
+      conditions at a glance.
+    </p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a class="btn btn-outline" href="{{ data.urls.farms }}">
+      <i data-lucide="sprout"></i> Farms
+    </a>
+    <a class="btn btn-outline" href="{{ data.urls.flights }}">
+      <i data-lucide="plane"></i> Flights
+    </a>
+  </div>
+</section>
+
+<section class="metric-grid" aria-label="Portfolio totals">
+  <div class="card metric-card">
+    <p>Total area covered</p>
+    <strong>{{ data.metrics.area }} <span class="text-base font-semibold text-slate-400">ha</span></strong>
+    <span class="text-brand">Mapped farm boundaries</span>
+  </div>
+  <div class="card metric-card">
+    <p>Flights flown</p>
+    <strong>{{ data.metrics.flights }}</strong>
+    <span class="text-slate-500">Capture sessions</span>
+  </div>
+  <div class="card metric-card">
+    <p>{% if data.isAdmin %}Farms{% else %}Assigned farms{% endif %}</p>
+    <strong>{{ data.metrics.farms }}</strong>
+    <span class="text-slate-500">In your portfolio</span>
+  </div>
+  <div class="card metric-card">
+    <p>Surveys</p>
+    <strong>{{ data.metrics.surveys }}</strong>
+    <span class="text-slate-500">Across all farms</span>
+  </div>
+</section>
+
+<div class="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.75fr)]">
+  <div class="card overflow-hidden">
+    <div class="section-header">
+      <div>
+        <h2>Capture activity</h2>
+        <p>Flights and surveys over the last 6 months</p>
+      </div>
+    </div>
+    <div class="p-5">
+      <div id="activity-chart" class="h-[280px] w-full" role="img"
+           aria-label="Monthly flights and surveys for the last six months.">
+      </div>
+      <noscript>
+        <p class="text-sm text-slate-500">
+          Enable JavaScript to view the activity chart.
+        </p>
+      </noscript>
+      <table class="sr-only">
+        <caption>Flights and surveys per month</caption>
+        <thead>
+          <tr><th>Month</th><th>Flights</th><th>Surveys</th></tr>
+        </thead>
+        <tbody>
+          {% for row in data.activity.rows %}
+          <tr>
+            <td>{{ row.month }}</td>
+            <td>{{ row.flights }}</td>
+            <td>{{ row.surveys }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="space-y-6">
+    <div class="card overflow-hidden">
+      <div class="section-header">
+        <div>
+          <h2>Current weather</h2>
+          <p>Portfolio area · Asia/Manila</p>
+        </div>
+        <span class="rounded-[10px] bg-blue-50 p-2 text-blue-700" aria-hidden="true">
+          <i data-lucide="cloud-sun"></i>
+        </span>
+      </div>
+      <div class="p-5">
+        {% if data.weather.available %}
+        <div class="flex items-baseline gap-2">
+          <span class="text-4xl font-bold tracking-[-0.02em] text-slate-900">
+            {{ data.weather.temperature }}{{ data.weather.units.temperature }}
+          </span>
+          <span class="text-sm font-medium text-slate-500">{{ data.weather.summary }}</span>
+        </div>
+        <dl class="mt-4 grid grid-cols-3 gap-3 text-center">
+          <div>
+            <dt class="text-xs text-slate-500">Humidity</dt>
+            <dd class="mt-1 text-sm font-semibold text-slate-800">{{ data.weather.humidity }}%</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Wind</dt>
+            <dd class="mt-1 text-sm font-semibold text-slate-800">{{ data.weather.wind }} {{ data.weather.units.wind }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Rain</dt>
+            <dd class="mt-1 text-sm font-semibold text-slate-800">{{ data.weather.precipitation }} {{ data.weather.units.precipitation }}</dd>
+          </div>
+        </dl>
+        {% else %}
+        <div class="py-4 text-center">
+          <p class="text-sm font-semibold text-slate-800">Weather unavailable</p>
+          <p class="mt-2 text-xs leading-5 text-slate-500">
+            Current conditions could not be fetched. They refresh automatically.
+          </p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ data.activity|json_script:"activity-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" defer></script>
+<script>
+  window.addEventListener("load", function () {
+    var el = document.getElementById("activity-chart");
+    if (!el || typeof echarts === "undefined") { return; }
+    var data = JSON.parse(document.getElementById("activity-data").textContent);
+    var chart = echarts.init(el);
+    chart.setOption({
+      tooltip: { trigger: "axis" },
+      legend: { data: ["Flights", "Surveys"], bottom: 0 },
+      grid: { left: 36, right: 16, top: 16, bottom: 48 },
+      xAxis: { type: "category", data: data.labels },
+      yAxis: { type: "value", minInterval: 1 },
+      series: [
+        { name: "Flights", type: "bar", data: data.flights, itemStyle: { color: "#138a62" } },
+        { name: "Surveys", type: "line", smooth: true, data: data.surveys, itemStyle: { color: "#14324a" } }
+      ]
+    });
+    window.addEventListener("resize", function () { chart.resize(); });
+  });
+</script>
+{% endblock %}

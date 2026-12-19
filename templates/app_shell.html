@@ -14,7 +14,7 @@
 
     <nav class="mt-8 space-y-1" aria-label="Primary navigation">
       <a class="nav-item {% if nav_active == 'overview' %}nav-item-active{% endif %}"
-         href="{% url 'farms:list' %}"
+         href="{% url 'overview:index' %}"
          {% if nav_active == 'overview' %}aria-current="page"{% endif %}>
         <i data-lucide="grid-2x2"></i><span>Overview</span>
       </a>
@@ -30,9 +30,6 @@
       </a>
       <span class="nav-item" aria-disabled="true" title="Coming soon">
         <i data-lucide="file-image"></i><span>Imagery</span>
-      </span>
-      <span class="nav-item" aria-disabled="true" title="Coming soon">
-        <i data-lucide="map"></i><span>Map workspace</span>
       </span>
       <span class="nav-item" aria-disabled="true" title="Coming soon">
         <i data-lucide="layers-3"></i><span>Analysis</span>

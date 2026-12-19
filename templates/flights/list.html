@@ -11,14 +11,28 @@
       Drone capture sessions. A single flight can cover several farms.
     </p>
   </div>
-  {% if request.user.is_staff %}
-  <a class="btn btn-brand" href="{% url 'flights:create' %}">
-    <i data-lucide="plus"></i> Add flight
-  </a>
-  {% endif %}
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="view-toggle" role="tablist" aria-label="Flight view" data-view-toggle>
+      <button type="button" class="view-toggle-btn" role="tab" id="flight-tab-list"
+              aria-controls="flight-view-list" data-view-tab="list">
+        <i data-lucide="list"></i> List
+      </button>
+      <button type="button" class="view-toggle-btn" role="tab" id="flight-tab-map"
+              aria-controls="flight-view-map" data-view-tab="map">
+        <i data-lucide="map"></i> Map
+      </button>
+    </div>
+    {% if request.user.is_staff %}
+    <a class="btn btn-brand" href="{% url 'flights:create' %}">
+      <i data-lucide="plus"></i> Add flight
+    </a>
+    {% endif %}
+  </div>
 </section>
 
-<div class="card mt-8 overflow-hidden">
+{# ---- List view ---- #}
+<div id="flight-view-list" class="card mt-8 overflow-hidden" role="tabpanel"
+     aria-labelledby="flight-tab-list" data-view-panel="list">
   <div class="section-header">
     <div><h2>All flights</h2><p>Most recent first</p></div>
   </div>
@@ -31,14 +45,14 @@
           <div class="min-w-0">
             <h3 class="truncate">{{ flight.name }}</h3>
             <p>
-              {% for farm in flight.farms.all %}{{ farm.name }}{% if not forloop.last %}, {% endif %}{% empty %}No farms linked{% endfor %}
+              {% for farm in flight.visible_farms %}{{ farm.name }}{% if not forloop.last %}, {% endif %}{% empty %}No visible farms linked{% endfor %}
             </p>
           </div>
         </div>
         <div class="farm-meta">
           {% if flight.flight_date %}<span>{{ flight.flight_date }}</span>{% endif %}
           {% if flight.drone_model %}<span>{{ flight.drone_model }}</span>{% endif %}
-          <span>{{ flight.farms.count }} farm{{ flight.farms.count|pluralize }}</span>
+          <span>{{ flight.visible_farms|length }} visible farm{{ flight.visible_farms|length|pluralize }}</span>
           <span>{{ flight.image_count }} images</span>
           {% if flight.coverage_hectares %}<span>{{ flight.coverage_hectares|floatformat:1 }} ha</span>{% endif %}
         </div>
@@ -60,4 +74,88 @@
     {% endfor %}
   </div>
 </div>
+
+{# ---- Map view ---- #}
+<div id="flight-view-map" class="farm-map-layout mt-6" role="tabpanel"
+     aria-labelledby="flight-tab-map" data-view-panel="map" hidden>
+  <aside class="card farm-map-catalog" aria-label="Visible flights">
+    <div class="section-header">
+      <div><h2>Flights</h2><p>{{ map_flights|length }} visible</p></div>
+    </div>
+    <div class="farm-map-list">
+      {% for flight in map_flights %}
+      <a class="farm-map-item" href="{{ flight.get_absolute_url }}">
+        <span class="farm-map-item-icon" aria-hidden="true"><i data-lucide="plane"></i></span>
+        <span class="min-w-0 flex-1">
+          <strong class="block truncate text-sm text-slate-900">{{ flight.name }}</strong>
+          <span class="mt-1 block truncate text-xs text-slate-500">
+            {% for farm in flight.visible_farms %}{{ farm.name }}{% if not forloop.last %}, {% endif %}{% empty %}No visible farms linked{% endfor %}
+          </span>
+          <span class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+            {% if flight.flight_date %}<span>{{ flight.flight_date }}</span>{% endif %}
+            <span>{{ flight.image_total }} image{{ flight.image_total|pluralize }}</span>
+            <span>{% if flight.coverage %}Mapped{% else %}No footprint{% endif %}</span>
+          </span>
+        </span>
+        <i data-lucide="chevron-right" aria-hidden="true"></i>
+      </a>
+      {% empty %}
+      <div class="empty-state">
+        <p class="title">No flights to map</p>
+        <p class="detail">Visible flights will appear here when they cover an assigned farm.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <section class="card farm-map-panel" aria-labelledby="flight-map-title">
+    <h2 id="flight-map-title" class="sr-only">Flight footprint map</h2>
+    <div id="flight-map" class="farm-map-canvas" role="application"
+         aria-label="Interactive map of visible flight footprints"></div>
+    <div id="flight-map-status" class="farm-map-status" role="status">
+      <i data-lucide="loader-circle" class="animate-spin"></i>
+      <span>Loading flight footprints…</span>
+    </div>
+    <noscript><div class="empty-state"><p class="title">Map requires JavaScript</p><p class="detail">Use the flight list to browse the same authorized records.</p></div></noscript>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.js"></script>
+<script>
+  (() => {
+    const tileUrl = window.location.origin +
+      "{% url 'flights:coverage-tile' 0 0 0 %}".replace("/0/0/0.pbf", "/{z}/{x}/{y}.pbf");
+
+    const initMap = () => {
+      const container = document.getElementById("flight-map");
+      const status = document.getElementById("flight-map-status");
+      if (!container || !window.maplibregl) {
+        if (status) status.innerHTML = "<span>Map unavailable. Use the flight list to continue.</span>";
+        return;
+      }
+      const map = new maplibregl.Map({
+        container,
+        style: "{{ map_style_url|escapejs }}",
+        center: [121.0, 15.5],
+        zoom: 6
+      });
+      map.addControl(new maplibregl.NavigationControl(), "top-right");
+      map.on("load", () => {
+        map.addSource("flights", {type: "vector", tiles: [tileUrl], minzoom: 0, maxzoom: 22});
+        map.addLayer({id: "flight-fill", type: "fill", source: "flights", "source-layer": "flights", paint: {"fill-color": "#059669", "fill-opacity": 0.24}});
+        map.addLayer({id: "flight-outline", type: "line", source: "flights", "source-layer": "flights", paint: {"line-color": "#047857", "line-width": 2.5}});
+        status.hidden = true;
+      });
+      map.on("error", () => {
+        status.hidden = false;
+        status.innerHTML = "<span>Some map data could not load. The flight list remains available.</span>";
+      });
+    };
+
+    window.setupViewToggle(initMap, "{{ initial_view }}");
+  })();
+</script>
 {% endblock %}

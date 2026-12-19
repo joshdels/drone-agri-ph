@@ -7,6 +7,7 @@ import logging
 import os
 import tempfile
 
+from django.db import connection
 from django.db.models import Count
 from django.urls import reverse
 
@@ -16,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 def portfolio_dashboard_data(user, farms):
-    """Serialize the current owner's farm portfolio for the React dashboard."""
+    """Serialize the visible farm portfolio for the server-rendered dashboard."""
     from apps.core.access import visible_flights
 
     farms = list(farms.annotate(operation_count=Count("operations")))
@@ -55,6 +56,67 @@ def portfolio_dashboard_data(user, farms):
             for farm in farms
         ],
     }
+
+
+def portfolio_map_data(farms):
+    """Return lightweight farm records for the portfolio map sidebar."""
+    return list(
+        farms.annotate(operation_count=Count("operations"))
+        .only(
+            "id",
+            "name",
+            "location",
+            "crop_type",
+            "area_hectares",
+            "boundary",
+        )
+    )
+
+
+def farm_boundary_vector_tile(farm_ids, zoom, tile_x, tile_y):
+    """Build one tenant-scoped Mapbox Vector Tile from farm boundaries.
+
+    PostGIS clips and simplifies the geometries for the requested tile. The
+    caller supplies already-authorized farm IDs; this service never broadens
+    that scope.
+    """
+    farm_ids = [str(farm_id) for farm_id in farm_ids]
+    if not farm_ids:
+        return b""
+
+    sql = """
+        WITH tile AS (
+            SELECT ST_TileEnvelope(%s, %s, %s) AS bounds
+        ), mvt_rows AS (
+            SELECT
+                farm.id::text AS id,
+                farm.name,
+                farm.crop_type,
+                farm.area_hectares,
+                ST_AsMVTGeom(
+                    ST_Transform(farm.boundary, 3857),
+                    tile.bounds,
+                    4096,
+                    64,
+                    true
+                ) AS geom
+            FROM farms_farm AS farm
+            CROSS JOIN tile
+            WHERE farm.id = ANY(%s::uuid[])
+              AND farm.boundary IS NOT NULL
+              AND ST_Intersects(
+                  ST_Transform(farm.boundary, 3857), tile.bounds
+              )
+        )
+        SELECT COALESCE(
+            ST_AsMVT(mvt_rows, 'farms', 4096, 'geom'), ''::bytea
+        )
+        FROM mvt_rows
+    """
+    with connection.cursor() as cursor:
+        cursor.execute(sql, [zoom, tile_x, tile_y, farm_ids])
+        tile = cursor.fetchone()[0]
+    return bytes(tile)
 
 
 def apply_boundary_file(farm, uploaded_file):

@@ -6,6 +6,11 @@ app_name = "flights"
 
 urlpatterns = [
     path("", views.flight_list, name="list"),
+    path(
+        "tiles/<int:zoom>/<int:tile_x>/<int:tile_y>.pbf",
+        views.flight_coverage_tile,
+        name="coverage-tile",
+    ),
     path("create/", views.flight_create, name="create"),
     path("<uuid:pk>/", views.flight_detail, name="detail"),
     path("<uuid:pk>/edit/", views.flight_edit, name="edit"),

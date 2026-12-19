@@ -4,6 +4,8 @@ import os
 import tempfile
 
 from django.conf import settings
+from django.db import connection
+from django.db.models import Count, Prefetch
 
 from apps.core.geospatial import metadata, vector
 
@@ -14,6 +16,76 @@ logger = logging.getLogger(__name__)
 
 class ImageValidationError(Exception):
     pass
+
+
+def visible_flight_catalog(user):
+    """Flights plus only the covered farms the current user may see."""
+    from apps.core.access import visible_farms, visible_flights
+
+    return visible_flights(user).prefetch_related(
+        Prefetch(
+            "farms",
+            queryset=visible_farms(user),
+            to_attr="visible_farms",
+        )
+    )
+
+
+def flight_map_data(flights):
+    """Return lightweight authorized flight records for the map sidebar."""
+    return list(
+        flights.annotate(image_total=Count("images", distinct=True))
+        .only(
+            "id",
+            "name",
+            "flight_date",
+            "drone_model",
+            "coverage_hectares",
+            "coverage",
+        )
+    )
+
+
+def flight_coverage_vector_tile(flight_ids, zoom, tile_x, tile_y):
+    """Build one access-scoped MVT from visible flight footprints."""
+    flight_ids = [str(flight_id) for flight_id in flight_ids]
+    if not flight_ids:
+        return b""
+
+    sql = """
+        WITH tile AS (
+            SELECT ST_TileEnvelope(%s, %s, %s) AS bounds
+        ), mvt_rows AS (
+            SELECT
+                flight.id::text AS id,
+                flight.name,
+                flight.flight_date::text AS flight_date,
+                flight.drone_model,
+                flight.coverage_hectares,
+                ST_AsMVTGeom(
+                    ST_Transform(flight.coverage, 3857),
+                    tile.bounds,
+                    4096,
+                    64,
+                    true
+                ) AS geom
+            FROM flights_flight AS flight
+            CROSS JOIN tile
+            WHERE flight.id = ANY(%s::uuid[])
+              AND flight.coverage IS NOT NULL
+              AND ST_Intersects(
+                  ST_Transform(flight.coverage, 3857), tile.bounds
+              )
+        )
+        SELECT COALESCE(
+            ST_AsMVT(mvt_rows, 'flights', 4096, 'geom'), ''::bytea
+        )
+        FROM mvt_rows
+    """
+    with connection.cursor() as cursor:
+        cursor.execute(sql, [zoom, tile_x, tile_y, flight_ids])
+        tile = cursor.fetchone()[0]
+    return bytes(tile)
 
 
 def apply_coverage_file(flight, uploaded_file):

@@ -49,6 +49,42 @@
   <script>
     if (window.lucide) { lucide.createIcons(); }
   </script>
+  <script>
+    // Shared List/Map view switch used by the combined farm and flight pages.
+    // Panels are toggled client-side; the map initializer runs lazily the
+    // first time the map view is shown, to respect rural bandwidth.
+    window.setupViewToggle = function (mapInit, initialView) {
+      const group = document.querySelector("[data-view-toggle]");
+      if (!group) { return; }
+      const tabs = Array.from(group.querySelectorAll("[data-view-tab]"));
+      const panels = Array.from(document.querySelectorAll("[data-view-panel]"));
+      let mapReady = false;
+
+      const activate = (view, push) => {
+        tabs.forEach((t) => {
+          const on = t.dataset.viewTab === view;
+          t.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        panels.forEach((p) => { p.hidden = p.dataset.viewPanel !== view; });
+        if (view === "map" && typeof mapInit === "function" && !mapReady) {
+          mapReady = true;
+          mapInit();
+        }
+        if (window.lucide) { lucide.createIcons(); }
+        if (push) {
+          const url = new URL(window.location.href);
+          if (view === "map") { url.searchParams.set("view", "map"); }
+          else { url.searchParams.delete("view"); }
+          window.history.replaceState({}, "", url);
+        }
+      };
+
+      tabs.forEach((t) => {
+        t.addEventListener("click", () => activate(t.dataset.viewTab, true));
+      });
+      activate(initialView === "map" ? "map" : "list", false);
+    };
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

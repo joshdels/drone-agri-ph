@@ -1,136 +1,178 @@
 {% extends "app_shell.html" %}
+{% load static %}
 
-{% block title %}Farm overview — Verdant{% endblock %}
+{% block title %}Farms — Verdant{% endblock %}
 
 {% block content %}
 <section class="page-heading">
   <div>
-    <p class="eyebrow">Portfolio overview</p>
-    <h1>Good morning, {{ data.userName }}</h1>
+    <p class="eyebrow">Farm catalog</p>
+    <h1>Farms</h1>
     <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
       {% if request.user.is_staff %}
-      Review farm imagery, field conditions, and surveys across every farm.
+      Browse farm records, boundaries, and survey activity across the portfolio.
       {% else %}
-      Review the farms assigned to you across Central Luzon.
+      Browse the farm records and boundaries assigned to you.
       {% endif %}
     </p>
   </div>
-  <div class="weather-pill">
-    <i data-lucide="cloud-sun" class="text-brand"></i>
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="view-toggle" role="tablist" aria-label="Farm view" data-view-toggle>
+      <button type="button" class="view-toggle-btn" role="tab" id="farm-tab-list"
+              aria-controls="farm-view-list" data-view-tab="list">
+        <i data-lucide="list"></i> List
+      </button>
+      <button type="button" class="view-toggle-btn" role="tab" id="farm-tab-map"
+              aria-controls="farm-view-map" data-view-tab="map">
+        <i data-lucide="map"></i> Map
+      </button>
+    </div>
+    {% if request.user.is_staff %}
+    <a class="btn btn-brand" href="{% url 'farms:create' %}">
+      <i data-lucide="plus"></i> Add farm
+    </a>
+    {% endif %}
+  </div>
+</section>
+
+{# ---- List view ---- #}
+<div id="farm-view-list" class="mt-8 card overflow-hidden" role="tabpanel"
+     aria-labelledby="farm-tab-list" data-view-panel="list">
+  <div class="section-header">
     <div>
-      <span class="text-sm font-semibold text-slate-800">29°C</span>
-      <span class="ml-2 text-xs text-slate-500">Cabanatuan</span>
+      <h2>Your farms</h2>
+      <p>{{ data.metrics.farms }} farm{{ data.metrics.farms|pluralize }} · {{ data.metrics.area }} total</p>
     </div>
   </div>
-</section>
-
-<section class="metric-grid" aria-label="Portfolio metrics">
-  <div class="card metric-card">
-    <p>{% if request.user.is_staff %}Total farms{% else %}Assigned farms{% endif %}</p>
-    <strong>{{ data.metrics.farms }}</strong>
-    <span class="text-slate-500">Your active portfolio</span>
-  </div>
-  <div class="card metric-card">
-    <p>Total coverage</p><strong>{{ data.metrics.area }}</strong>
-    <span class="text-brand">Mapped farm area</span>
-  </div>
-  <div class="card metric-card">
-    <p>Survey records</p><strong>{{ data.metrics.surveys }}</strong>
-    <span class="text-slate-500">Across all farms</span>
-  </div>
-  <a class="card metric-card" href="{{ data.urls.flights }}" style="text-decoration:none;">
-    <p>Flights</p><strong>{{ data.metrics.flights }}</strong>
-    <span class="text-brand">Capture sessions →</span>
-  </a>
-</section>
-
-<div class="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.75fr)]">
-  <div class="card overflow-hidden">
-    <div class="section-header">
-      <div>
-        <h2>Your farms</h2>
-        <p>Recent survey activity and coverage</p>
+  <div class="divide-y divide-slate-100">
+    {% for farm in data.farms %}
+    <article class="farm-row">
+      <div class="farm-thumb" aria-hidden="true">
+        <i data-lucide="leaf"></i>
+        <span class="field-line field-line-one"></span>
+        <span class="field-line field-line-two"></span>
       </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="truncate"><a href="{{ farm.url|default:'#' }}">{{ farm.name }}</a></h3>
+            <p>{{ farm.location }}</p>
+          </div>
+        </div>
+        <div class="farm-meta">
+          <span>{{ farm.crop }}</span>
+          <span>{{ farm.area }}</span>
+          <span>{{ farm.surveys }} surveys</span>
+          {% if farm.status == "Review needed" or farm.status == "Add boundary" %}
+          <span class="status-warning">{{ farm.status }}</span>
+          {% else %}
+          <span class="status-ready">{{ farm.status }}</span>
+          {% endif %}
+          <span class="ml-auto hidden text-slate-400 sm:inline">Updated {{ farm.updated }}</span>
+        </div>
+      </div>
+    </article>
+    {% empty %}
+    <div class="empty-state">
+      <p class="title">{% if request.user.is_staff %}No farms yet{% else %}No farms assigned{% endif %}</p>
+      <p class="detail">
+        {% if request.user.is_staff %}
+        Add your first farm to start organizing surveys and imagery.
+        {% else %}
+        An administrator will assign farms to your account.
+        {% endif %}
+      </p>
       {% if request.user.is_staff %}
-      <a class="btn btn-brand hidden sm:inline-flex" href="{% url 'farms:create' %}">
+      <a class="btn btn-brand mt-4 inline-flex" href="{% url 'farms:create' %}">
         <i data-lucide="plus"></i> Add farm
       </a>
       {% endif %}
     </div>
-    <div class="divide-y divide-slate-100">
-      {% for farm in data.farms %}
-      <article class="farm-row">
-        <div class="farm-thumb" aria-hidden="true">
-          <i data-lucide="leaf"></i>
-          <span class="field-line field-line-one"></span>
-          <span class="field-line field-line-two"></span>
-        </div>
-        <div class="min-w-0 flex-1">
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <h3 class="truncate"><a href="{{ farm.url|default:'#' }}">{{ farm.name }}</a></h3>
-              <p>{{ farm.location }}</p>
-            </div>
-          </div>
-          <div class="farm-meta">
-            <span>{{ farm.crop }}</span>
-            <span>{{ farm.area }}</span>
-            <span>{{ farm.surveys }} surveys</span>
-            {% if farm.status == "Review needed" or farm.status == "Add boundary" %}
-            <span class="status-warning">{{ farm.status }}</span>
-            {% else %}
-            <span class="status-ready">{{ farm.status }}</span>
-            {% endif %}
-            <span class="ml-auto hidden text-slate-400 sm:inline">Updated {{ farm.updated }}</span>
-          </div>
-        </div>
-      </article>
+    {% endfor %}
+  </div>
+</div>
+
+{# ---- Map view ---- #}
+<div id="farm-view-map" class="farm-map-layout mt-6" role="tabpanel"
+     aria-labelledby="farm-tab-map" data-view-panel="map" hidden>
+  <aside class="card farm-map-catalog" aria-label="Visible farms">
+    <div class="section-header">
+      <div><h2>Farms</h2><p>{{ map_farms|length }} visible</p></div>
+    </div>
+    <div class="farm-map-list">
+      {% for farm in map_farms %}
+      <a class="farm-map-item" href="{{ farm.get_absolute_url }}">
+        <span class="farm-map-item-icon" aria-hidden="true"><i data-lucide="sprout"></i></span>
+        <span class="min-w-0 flex-1">
+          <strong class="block truncate text-sm text-slate-900">{{ farm.name }}</strong>
+          <span class="mt-1 block truncate text-xs text-slate-500">{{ farm.location|default:"Location not set" }}</span>
+          <span class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+            <span>{% if farm.area_hectares is not None %}{{ farm.area_hectares|floatformat:1 }} ha{% else %}Area not set{% endif %}</span>
+            <span>{{ farm.operation_count }} survey{{ farm.operation_count|pluralize }}</span>
+            <span>{% if farm.boundary %}Mapped{% else %}No boundary{% endif %}</span>
+          </span>
+        </span>
+        <i data-lucide="chevron-right" aria-hidden="true"></i>
+      </a>
       {% empty %}
       <div class="empty-state">
-        <p class="title">{% if request.user.is_staff %}No farms yet{% else %}No farms assigned{% endif %}</p>
-        <p class="detail">
-          {% if request.user.is_staff %}
-          Add your first farm to start organizing surveys and imagery.
-          {% else %}
-          An administrator will assign farms to your account.
-          {% endif %}
-        </p>
-        {% if request.user.is_staff %}
-        <a class="btn btn-brand mt-4 inline-flex" href="{% url 'farms:create' %}">
-          <i data-lucide="plus"></i> Add farm
-        </a>
-        {% endif %}
+        <p class="title">No farms to map</p>
+        <p class="detail">Visible farms will appear here when they are added or assigned.</p>
       </div>
       {% endfor %}
     </div>
-  </div>
+  </aside>
 
-  <div class="space-y-6">
-    <div class="card overflow-hidden">
-      <div class="section-header">
-        <div>
-          <h2>Attention needed</h2>
-          <p>Open field findings</p>
-        </div>
-        <span class="count-badge">{{ data.metrics.review }}</span>
-      </div>
-      <div class="px-5 py-8 text-center">
-        <p class="text-sm font-semibold text-slate-800">No findings to review</p>
-        <p class="mt-2 text-xs leading-5 text-slate-500">Reviewed analysis findings will appear here.</p>
-      </div>
+  <section class="card farm-map-panel" aria-labelledby="map-title">
+    <h2 id="map-title" class="sr-only">Farm boundary map</h2>
+    <div id="farm-map" class="farm-map-canvas" role="application"
+         aria-label="Interactive map of visible farm boundaries"></div>
+    <div id="farm-map-status" class="farm-map-status" role="status">
+      <i data-lucide="loader-circle" class="animate-spin"></i>
+      <span>Loading farm boundaries…</span>
     </div>
-
-    <div class="card p-5">
-      <div class="flex items-center justify-between gap-4">
-        <div>
-          <p class="text-sm font-semibold text-slate-900">Next survey window</p>
-          <p class="mt-1 text-xs leading-5 text-slate-500">Clear conditions expected Thursday morning.</p>
-        </div>
-        <div class="rounded-[10px] bg-blue-50 p-3 text-blue-700">
-          <i data-lucide="cloud-sun"></i>
-        </div>
-      </div>
-    </div>
-  </div>
+    <noscript>
+      <div class="empty-state"><p class="title">Map requires JavaScript</p><p class="detail">Use the farm list to browse the same authorized records.</p></div>
+    </noscript>
+  </section>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.js"></script>
+<script>
+  (() => {
+    const tileUrl = window.location.origin +
+      "{% url 'farms:boundary-tile' 0 0 0 %}".replace("/0/0/0.pbf", "/{z}/{x}/{y}.pbf");
+
+    const initMap = () => {
+      const container = document.getElementById("farm-map");
+      const status = document.getElementById("farm-map-status");
+      if (!container || !window.maplibregl) {
+        if (status) status.innerHTML = "<span>Map unavailable. Use the farm list to continue.</span>";
+        return;
+      }
+      const map = new maplibregl.Map({
+        container,
+        style: "{{ map_style_url|escapejs }}",
+        center: [121.0, 15.5],
+        zoom: 6
+      });
+      map.addControl(new maplibregl.NavigationControl(), "top-right");
+      map.on("load", () => {
+        map.addSource("farms", {type: "vector", tiles: [tileUrl], minzoom: 0, maxzoom: 22});
+        map.addLayer({id: "farm-fill", type: "fill", source: "farms", "source-layer": "farms", paint: {"fill-color": "#059669", "fill-opacity": 0.2}});
+        map.addLayer({id: "farm-outline", type: "line", source: "farms", "source-layer": "farms", paint: {"line-color": "#047857", "line-width": 2}});
+        status.hidden = true;
+      });
+      map.on("error", () => {
+        status.hidden = false;
+        status.innerHTML = "<span>Some map tiles could not load. The farm list remains available.</span>";
+      });
+    };
+
+    window.setupViewToggle(initMap, "{{ initial_view }}");
+  })();
+</script>
 {% endblock %}

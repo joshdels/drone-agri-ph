@@ -107,3 +107,4 @@ them for any shared environment. The command refuses to run when `DEBUG=false`.
 - [Future expansion](docs/future-expansion.md)
 - [Product ingestion pipeline](docs/processing-pipeline.md)
 - [Installation](docs/installation.md)
+- [Agent tooling and efficient routing](docs/agent-tooling.md)

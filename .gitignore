@@ -37,6 +37,10 @@ static/frontend/
 .coverage
 htmlcov/
 
+# Agent tooling caches and generated knowledge graphs
+graphify-out/
+.rtk/
+
 # OS / editor
 .DS_Store
 .idea/

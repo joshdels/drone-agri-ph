@@ -1,5 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.conf import settings
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 
 from apps.core.access import (
@@ -11,16 +13,42 @@ from apps.core.access import (
 from apps.core.geospatial.vector import BoundaryParseError
 
 from .forms import FlightForm
-from .services import add_images, apply_coverage_file
+from .services import (
+    add_images,
+    apply_coverage_file,
+    flight_coverage_vector_tile,
+    flight_map_data,
+    visible_flight_catalog,
+)
 
 
 @login_required
 def flight_list(request):
-    flights = visible_flights(request.user).prefetch_related("farms")
+    flights = visible_flight_catalog(request.user)
+    initial_view = "map" if request.GET.get("view") == "map" else "list"
     return render(request, "flights/list.html", {
         "flights": flights,
+        "map_flights": flight_map_data(flights),
+        "map_style_url": settings.MAP_BASE_STYLE_URL,
+        "initial_view": initial_view,
         "nav_active": "flights",
     })
+
+
+@login_required
+def flight_coverage_tile(request, zoom, tile_x, tile_y):
+    if not 0 <= zoom <= 22:
+        raise Http404("Unsupported zoom level.")
+    max_coordinate = (1 << zoom) - 1
+    if not (0 <= tile_x <= max_coordinate and 0 <= tile_y <= max_coordinate):
+        raise Http404("Tile is outside the map.")
+
+    flight_ids = visible_flights(request.user).values_list("id", flat=True)
+    tile = flight_coverage_vector_tile(flight_ids, zoom, tile_x, tile_y)
+    response = HttpResponse(tile, content_type="application/vnd.mapbox-vector-tile")
+    response["Cache-Control"] = "private, max-age=300"
+    response["Vary"] = "Cookie"
+    return response
 
 
 @login_required
